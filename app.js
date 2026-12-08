@@ -236,7 +236,10 @@
     return revs;
   }
   function revLabel(r) {
-    return r && r.shakemap_version !== undefined && r.shakemap_version !== null && r.shakemap_version !== '' ? 'version ' + str(r.shakemap_version, 12) : 'revision ' + str(r && r.revision_key, 60);
+    var base = r && r.shakemap_version !== undefined && r.shakemap_version !== null && r.shakemap_version !== '' ? 'version ' + str(r.shakemap_version, 12) : 'revision ' + str(r && r.revision_key, 60);
+    // 8 Dec 2026: two revisions can share a ShakeMap version and differ only in the bulletin version (b4, b5); name it
+    var b = r && typeof r.revision_key === 'string' ? /__(b\d{1,3})$/.exec(r.revision_key) : null;
+    return b && base.indexOf('version ') === 0 ? base + ', bulletin ' + b[1] : base;
   }
   function manifestURL(ev, rev) {
     return safeRel(rev.manifest) || ('data/events/' + ev.event_id + '/' + rev.revision_key + '/manifest.json');
