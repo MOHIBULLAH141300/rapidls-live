@@ -465,7 +465,11 @@
       else rev = idOK(h.r) ? h.r : null;
     }
     if (!ev) ev = S.events[0] || null;
-    $('event-h').textContent = (h && h.e && ev && ev.event_id === h.e && ev !== S.events[0]) ? 'Selected earthquake' : 'Latest earthquake';
+    // 8 Dec 2026 (main session): a demonstration is not headed "Latest earthquake" (independent check, minor point)
+    var demoEv = ev && ev.kind === 'historical_demonstration';
+    $('event-h').textContent = (h && h.e && ev && ev.event_id === h.e && ev !== S.events[0])
+      ? (demoEv ? 'Selected example (historical demonstration)' : 'Selected earthquake')
+      : (demoEv ? 'Latest example (historical demonstration)' : 'Latest earthquake');
     if (!ev) { renderNoEvents(); return; }
     renderEvent(ev, rev);
     if (userNav && !S.noFocus) focusEvent();
