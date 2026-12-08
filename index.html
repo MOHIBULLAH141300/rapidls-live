@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Automatic earthquake landslide maps (relative likelihood, not calibrated) and bulletins from the RapidLS model m002. Read-only.">
+<meta name="color-scheme" content="light dark">
+<title>RapidLS: earthquake landslide maps</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#event">Skip to the earthquake shown</a>
+<header class="site-header">
+  <div class="wrap">
+    <h1>RapidLS earthquake landslide maps</h1>
+    <p class="lede">Automatic maps of the <strong>relative likelihood</strong> of earthquake-triggered landslides (not calibrated probabilities), made from USGS ShakeMaps by a frozen model. Not a warning service.</p>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section id="system" class="system" aria-labelledby="system-h">
+    <h2 id="system-h" class="vh">System status</h2>
+    <p id="system-line" class="system-line">Checking when the system last looked for earthquakes&hellip;</p>
+  </section>
+
+  <div id="notices" class="notices" aria-live="polite"></div>
+
+  <div class="layout">
+    <section id="event" class="event" aria-labelledby="event-h" tabindex="-1">
+      <h2 id="event-h" class="eyebrow">Latest earthquake</h2>
+      <div id="event-body" class="card">
+        <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> <span>Loading the latest earthquakes&hellip;</span></div>
+      </div>
+      <noscript>
+        <div class="card notice notice-warn">
+          <p>This page needs JavaScript to show the maps. The published files are listed in <a href="data/index.json">data/index.json</a>; each event's <code>manifest.json</code> links its maps and bulletins.</p>
+        </div>
+      </noscript>
+    </section>
+
+    <section id="history" class="history" aria-labelledby="history-h">
+      <h2 id="history-h">All earthquakes, newest first</h2>
+      <div id="history-body">
+        <p class="muted">The list appears when the data has loaded.</p>
+      </div>
+    </section>
+  </div>
+
+  <section id="about" class="about card" aria-labelledby="about-h">
+    <h2 id="about-h">About these maps</h2>
+    <p>Each map comes from one frozen statistical model, <strong>m002</strong>, run automatically on the USGS ShakeMap of an earthquake together with terrain, rock type, land cover and climate. No person checks a map or bulletin before it appears here.</p>
+    <ul>
+      <li><strong>After map:</strong> relative likelihood with this earthquake's shaking.</li>
+      <li><strong>Before map (baseline):</strong> the same model with the same weak reference shaking everywhere, so it shows what terrain, rock, land cover and climate alone say. It is not a map of rain-triggered landslides.</li>
+      <li><strong>Change map:</strong> how many times the shaking raised the model's odds (after compared with before).</li>
+    </ul>
+    <p>A value is a <strong>relative likelihood that a 90&nbsp;m cell is mostly landslide (not calibrated)</strong>. Read the maps as a ranking of places, not as the chance that a landslide happened.</p>
+    <p>The model has been tested only retrospectively, on past earthquakes; the "How good is this model" section of each bulletin gives the results and limits. This is <strong>not a warning service</strong> and gives <strong>no forecast of when</strong> landslides happen. Aftershocks, later rain and landslide runout are not included. The maps must not replace field or satellite assessment.</p>
+    <p>Which earthquakes: magnitude <span id="about-minmag">5.5</span> or larger with a USGS ShakeMap. The system checks for new earthquakes and ShakeMap revisions every <span id="about-interval">10</span> minutes, and makes maps only where the model applies (for example, shaking of intensity V or more on land). When USGS revises a ShakeMap within 30 days of the earthquake, the maps are made again; earlier revisions stay available. Historical demonstrations are past earthquakes replayed through the same automatic chain to show its output; they are marked as such.</p>
+    <p>Visitors never start any processing: this page only reads files that the automatic system has already published.</p>
+    <div id="about-event"></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="credits" tabindex="-1" aria-label="Credits">
+  <div class="wrap">
+    <div id="site-attribution" class="attribution"><h2 class="attribution-title">Data sources and credits</h2>
+<ul class="attribution-list">
+<li>Earthquake and shaking data: U.S. Geological Survey (USGS ComCat and ShakeMap).</li>
+<li>Terrain and hillshade: produced using Copernicus WorldDEM-90 &copy; DLR e.V. 2010-2014 and &copy; Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</li>
+<li>Land cover: &copy; ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Licence <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>; resampled to 90 m and used as a model input.</li>
+<li>Precipitation: CHELSA V2.1 (Karger et al. 2017, 2021), CC0 1.0.</li>
+<li>Lithology: GLiM, Hartmann and Moosdorf (2012), <a href="https://doi.org/10.1029/2012GC004370" rel="noopener noreferrer">doi:10.1029/2012GC004370</a>; used as a model input only (no GLiM data is published).</li>
+<li>Active faults: GEM Global Active Faults Database, Styron and Pagani (2020), <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a>; distance to faults used as a model input.</li>
+<li>Places: <a href="https://www.geonames.org/" rel="noopener noreferrer">GeoNames</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>.</li>
+<li>Roads on the maps and in the bulletins: &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap contributors</a>, available under the Open Database License (https://www.openstreetmap.org/copyright).</li>
+<li>Model m002 was trained on landslide inventories from the USGS Open Repository of Earthquake-Triggered Ground-Failure Inventories (Schmitt et al. 2017, <a href="https://doi.org/10.5066/F7H70DB4" rel="noopener noreferrer">doi:10.5066/F7H70DB4</a>) and their original authors.</li>
+<li>Chinese bulletins embed a subset of the Microsoft YaHei font (&copy; Microsoft Corporation; glyphs &copy; Beijing Founder Electronics Co., Ltd.); the font is not covered by the CC BY-SA licence of the maps and bulletins.</li>
+</ul>
+<p class="attribution-licence">Maps and bulletins are automatic model estimates (relative likelihood, not a calibrated probability). Licence of the maps and bulletins: <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a> (decided 8 December 2026).</p></div>
+    <p>RapidLS live maps. Model m002 (frozen). Read-only page; every time is UTC.</p>
+  </div>
+</footer>
+</body>
+</html>
