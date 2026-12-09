@@ -20,8 +20,9 @@
   var S = {
     index: null, events: null, status: null, statusErr: null,
     view: { eventId: null, sig: null, rev: null, map: 'after' },
-    notices: {}, noticeOrder: [], manifests: {}, token: 0,
-    showAll: false, lastRefresh: 0, loadedAt: 0, noFocus: false, busy: false
+    notices: {}, noticeOrder: [], manifests: {}, texts: {}, token: 0, txtId: 0,
+    showAll: false, lastRefresh: 0, loadedAt: 0, noFocus: false, busy: false,
+    keepPlace: null          // 9 Dec 2026 (phone fix L3): where the revision menu was on the screen when it was changed
   };
 
   /* ---------------------------------------------------------------- helpers */
@@ -86,8 +87,8 @@
     if (ms === null) return document.createTextNode(v ? str(v, 40) : 'unknown');
     return el('time', { datetime: new Date(ms).toISOString() }, fmtUTC(ms, sec));
   }
-  function ago(ms) {
-    var s = (Date.now() - ms) / 1000;
+  function ago(ms, now) {
+    var s = ((num(now) ? now : Date.now()) - ms) / 1000;
     if (s < -300) return 'a time ahead of this device’s clock';
     if (s < 90) return 'just now';
     var m = Math.round(s / 60); if (m < 90) return m + ' minutes ago';
@@ -114,7 +115,7 @@
   }
   function magText(ev) { return num(ev.magnitude) ? 'M ' + ev.magnitude.toFixed(1) : 'M ?'; }
 
-  function fetchJSON(url) {
+  function fetchText(url) {
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, CFG.timeoutMs) : null;
     function done() { if (timer) clearTimeout(timer); }
@@ -123,15 +124,25 @@
         if (!r.ok) { var e = new Error('HTTP ' + r.status); e.kind = r.status === 404 ? 'missing' : 'http'; e.status = r.status; throw e; }
         return r.text();
       })
-      .then(function (t) {
-        try { return JSON.parse(t); } catch (x) { var e = new Error('not valid JSON'); e.kind = 'parse'; throw e; }
-      })
       .then(function (v) { done(); return v; }, function (e) {
         done();
         if (e && e.name === 'AbortError') { var a = new Error('timed out'); a.kind = 'timeout'; throw a; }
         if (e && !e.kind) e.kind = 'network';
         throw e;
       });
+  }
+  function fetchJSON(url) {
+    return fetchText(url).then(function (t) {
+      try { return JSON.parse(t); } catch (x) { var e = new Error('not valid JSON'); e.kind = 'parse'; throw e; }
+    });
+  }
+  /* small published text files (bulletin Markdown, notices), fetched once per page view */
+  function getText(url) {
+    if (!S.texts[url]) {
+      S.texts[url] = fetchText(url);
+      S.texts[url].catch(function () { delete S.texts[url]; });
+    }
+    return S.texts[url];
   }
   function errText(e) {
     var k = e && e.kind;
@@ -241,6 +252,15 @@
     var b = r && typeof r.revision_key === 'string' ? /__(b\d{1,3})$/.exec(r.revision_key) : null;
     return b && base.indexOf('version ') === 0 ? base + ', bulletin ' + b[1] : base;
   }
+  /* 9 Dec 2026 (phone fix L4): the closed revision menu shows only its selected option, so the option text must fit a 320 px
+     phone screen: ShakeMap version, bulletin version, the status when not ready, and "(newest)". The publication time of the
+     shown revision is written under the menu instead. */
+  function revOptionText(r, newest) {
+    var t = revLabel(r);
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    if (r && r.status !== 'ready') t += ' – ' + (STATUS[r.status] ? STATUS[r.status][0].toLowerCase() : 'status unknown');
+    return t + (newest ? ' (newest)' : '');
+  }
   function manifestURL(ev, rev) {
     return safeRel(rev.manifest) || ('data/events/' + ev.event_id + '/' + rev.revision_key + '/manifest.json');
   }
@@ -320,13 +340,17 @@
     return str(l, 200);
   }
 
+  function legendData(m, man) { return (m.legend === 'change' && manifestLegend(man, 'change')) || LEGENDS[m.legend]; }
+  function swatch(c) {
+    var sw = el('span', { class: 'sw' + (c[2] && !COLOR_RE.test(c[2]) ? ' ' + c[2] : ''), 'aria-hidden': 'true' });
+    if (c[2] && COLOR_RE.test(c[2])) sw.style.background = c[2];
+    return sw;
+  }
   function legendBox(m, man) {
-    var L = (m.legend === 'change' && manifestLegend(man, 'change')) || LEGENDS[m.legend];
+    var L = legendData(m, man);
     var ul = el('ul');
     L.classes.forEach(function (c) {
-      var sw = el('span', { class: 'sw' + (c[2] && !COLOR_RE.test(c[2]) ? ' ' + c[2] : ''), 'aria-hidden': 'true' });
-      if (c[2] && COLOR_RE.test(c[2])) sw.style.background = c[2];
-      ul.appendChild(el('li', null, [sw, el('span', null, [el('strong', { text: c[0] }), c[1] ? ': ' + c[1] : ''])]));
+      ul.appendChild(el('li', null, [swatch(c), el('span', null, [el('strong', { text: c[0] }), c[1] ? ': ' + c[1] : ''])]));
     });
     return el('aside', { class: 'legend', 'aria-label': 'Legend of the ' + m.tab.toLowerCase() + ' map' }, [
       el('h4', { text: 'Legend' }),
@@ -339,6 +363,26 @@
   }
 
   /* ---------------------------------------------------------------- system status line */
+  /* 9 Dec 2026 (phone fix L9): the words, not only the colour of the dot, say when the last check is late.
+     A check reaches the public page about 5 to 20 minutes after it ran (monitor every 10 min, publisher 5 min later, page
+     re-read every 5 min), so up to 2 intervals + 5 minutes counts as normal ("ok"). Older: "late", with the words
+     "Late: ... later than the usual N minutes". Older than max(3 intervals, 30 min): "stale", the same words plus the
+     warning notice that the worker may be off or offline (the stale threshold is unchanged; deploy/pages_config.json). */
+  function statusModel(st, now) {
+    var interval = num(st.monitor_interval_minutes) && st.monitor_interval_minutes > 0 ? st.monitor_interval_minutes : CFG.defaultInterval;
+    var last = parseTime(st.last_successful_check_utc);
+    var staleMin = Math.max(3 * interval, 30), lateMin = Math.min(2 * interval + 5, staleMin);
+    var age = last === null ? null : now - last;
+    var level = last === null ? 'none' : (age > staleMin * 60000 ? 'stale' : (age > lateMin * 60000 ? 'late' : 'ok'));
+    var failed = st.state === 'error';
+    return {
+      interval: interval, last: last, level: level, failed: failed, lateMin: lateMin, staleMin: staleMin,
+      dot: last === null ? 'err' : (level !== 'ok' || failed ? 'stale' : 'ok'),
+      lateText: level === 'late' || level === 'stale'
+        ? 'Late: the last successful check for new earthquakes was ' + ago(last, now) + ', later than the usual ' + interval + ' minutes.' : null,
+      usualText: 'The system checks about every ' + interval + ' minutes; each check reaches this page a few minutes later.'
+    };
+  }
   function renderStatus() {
     var p = clear($('system-line'));
     var st = S.status;
@@ -348,21 +392,20 @@
         '. The maps shown are the latest that were published.']);
       return;
     }
-    var interval = num(st.monitor_interval_minutes) && st.monitor_interval_minutes > 0 ? st.monitor_interval_minutes : CFG.defaultInterval;
+    var M = statusModel(st, Date.now()), interval = M.interval, last = M.last;
     $('about-interval').textContent = String(interval);
     if (num(st.min_magnitude)) $('about-minmag').textContent = String(st.min_magnitude);
-    var last = parseTime(st.last_successful_check_utc);
-    var staleMs = Math.max(3 * interval, 30) * 60000;
-    var stale = last === null || Date.now() - last > staleMs;
-    var failed = st.state === 'error';
-    p.appendChild(dot(last === null ? 'err' : (stale || failed ? 'stale' : 'ok')));
-    if (last !== null) add(p, ['Last successful check for new earthquakes: ', el('strong', null, timeEl(last)), ' (' + ago(last) + '). ']);
+    var stale = M.level === 'stale' || M.level === 'none';
+    p.appendChild(dot(M.dot));
+    if (M.lateText) add(p, [el('strong', { class: 'late', text: M.lateText.replace(/\.$/, '') }), ' (', timeEl(last), '). ']);
+    else if (last !== null) add(p, ['Last successful check for new earthquakes: ', el('strong', null, timeEl(last)), ' (' + ago(last) + '). ']);
     else add(p, 'No successful check for new earthquakes has been recorded yet. ');
-    if (failed) {
+    if (M.failed) {
       var started = parseTime(st.last_check_started_utc);
       add(p, 'The most recent check' + (started !== null ? ' (started ' + fmtUTC(started) + ')' : '') + ' did not succeed. ');
     }
-    add(p, 'The system checks every ' + interval + ' minutes. Worker: ' + (st.worker_host ? str(st.worker_host, 200) : 'not stated') + '.');
+    if (!M.lateText) add(p, M.usualText + ' ');
+    add(p, 'Worker: ' + (st.worker_host ? str(st.worker_host, 200) : 'not stated') + '.');
     if (st.fixture === true) add(p, ' (Test data.)');
     if (stale && last !== null) {
       setNotice('stale', 'warn', [el('strong', { text: 'The automatic system has not checked for new earthquakes for ' + ago(last).replace(' ago', '') + '. ' }),
@@ -572,20 +615,33 @@
   }
 
   function revisionPicker(ev, revs, current) {
-    var sel = el('select', { id: 'rev-select' });
+    var sel = el('select', { id: 'rev-select', 'aria-describedby': 'rev-note' });
     revs.forEach(function (r, i) {
-      var p = r._p ? ', published ' + fmtUTC(r._p) : '';
-      var o = el('option', { value: r.revision_key, text: 'ShakeMap ' + revLabel(r) + ' – ' + (STATUS[r.status] ? STATUS[r.status][0].toLowerCase() : 'status unknown') + p + (i === 0 ? ' (newest)' : '') });
+      var o = el('option', { value: r.revision_key, text: revOptionText(r, i === 0) });
       if (r.status !== 'ready') o.disabled = true;
       if (current && r.revision_key === current.revision_key) o.selected = true;
       sel.appendChild(o);
     });
     sel.addEventListener('change', function () {
       S.noFocus = true;
+      // 9 Dec 2026 (phone fix L3): remember where the menu is on the screen; restorePlace() puts it back there and keeps focus on it
+      S.keepPlace = { top: sel.getBoundingClientRect().top };
       location.replace(hashFor(ev.event_id, sel.value));
     });
+    var pub = current && current._p ? 'This revision was published ' + fmtUTC(current._p) + '. ' : '';
     return el('div', { class: 'rev' }, [el('label', { for: 'rev-select', text: 'ShakeMap revision' }), sel,
-      el('span', { class: 'muted small', text: revs.length + ' revisions; earlier ones stay available.' })]);
+      el('span', { class: 'muted small', id: 'rev-note', text: pub + revs.length + ' revisions; earlier ones stay available.' })]);
+  }
+  /* 9 Dec 2026 (phone fix L3): after another revision was chosen, scroll so that the menu is where it was and give it focus back */
+  function restorePlace() {
+    var k = S.keepPlace, body = $('event-body');
+    if (!k) return;
+    S.keepPlace = null;
+    if (body) body.style.minHeight = '';
+    var sel = $('rev-select');
+    if (!sel) return;
+    window.scrollBy(0, sel.getBoundingClientRect().top - k.top);
+    try { sel.focus({ preventScroll: true }); } catch (x) { sel.focus(); }
   }
 
   function renderEvent(ev, reqRev) {
@@ -594,7 +650,10 @@
     markCurrent();
     var title = str(ev.title || ev.event_id, 200);
     document.title = title + ' – RapidLS';
-    var body = clear($('event-body'));
+    var body = $('event-body');
+    // phone fix L3: while another revision loads, keep the old height so the browser does not clamp the scroll position
+    if (S.keepPlace) body.style.minHeight = body.offsetHeight + 'px';
+    clear(body);
     body.appendChild(el('div', { class: 'ev-head' }, [
       el('h3', { class: 'ev-title', id: 'ev-title', text: title }),
       el('span', { class: 'tags' }, eventBadges(ev))
@@ -627,11 +686,13 @@
     if (!chosen) {
       if (ev.status === 'ready') content.appendChild(notice('warn', 'No published revision of this earthquake was found in the list.'));
       if (revs.length > 1) content.appendChild(revisionPicker(ev, revs, null));
+      restorePlace();
       return;
     }
     if (chosen.status !== 'ready') {
       if (revs.length > 1) content.appendChild(revisionPicker(ev, revs, chosen));
       content.appendChild(notice('', 'This ShakeMap revision (' + revLabel(chosen) + ') is ' + (STATUS[chosen.status] ? STATUS[chosen.status][0].toLowerCase() : 'not ready') + ': it has no maps.'));
+      restorePlace();
       return;
     }
     loadRevision(ev, revs, chosen, token, content, facts, []);
@@ -662,6 +723,7 @@
           el('p', { text: 'The maps for this earthquake could not be loaded right now (' + errText(e) + '). Please try again in a few minutes.' }),
           el('p', null, retryButton(function () { renderEvent(ev, S.view.rev); }))
         ]));
+        restorePlace();
       }
     });
   }
@@ -716,6 +778,7 @@
       if (ul.firstChild) content.appendChild(el('section', { 'aria-label': 'Notes' }, [el('h4', { text: 'Notes' }), ul]));
     }
     updateAbout(ev, man);
+    restorePlace();
   }
 
   var GAP_NAMES = {
@@ -767,6 +830,8 @@
     var maps = MAPS.filter(function (m) { return artifact(man, base, m.art); });
     var sec = el('section', { class: 'maps', 'aria-labelledby': 'maps-h' }, el('h4', { id: 'maps-h', text: 'Maps' }));
     if (!maps.length) { sec.appendChild(notice('warn', 'No map image is listed for this revision.')); return sec; }
+    var mdArt = artifact(man, base, 'bulletin_en_md');    // phone fix L8: read early (18 kB), so the change-map sentence is ready
+    if (mdArt && maps.some(function (m) { return m.key === 'change'; })) getText(mdArt.url).catch(function () {});
     var tablist = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Choose a map' });
     var panel = el('div', { class: 'map-area', role: 'tabpanel', id: 'map-panel' });
     var buttons = maps.map(function (m) {
@@ -802,6 +867,10 @@
     return sec;
   }
 
+  /* 9 Dec 2026 (phone fix L10): the legend is beside the map on wide screens and below it on phones; it always follows the map */
+  function mapAlt(label, title, rev) {
+    return label + ', ' + title + ', ShakeMap ' + revLabel(rev) + '. The classes are explained in the legend after the map.';
+  }
   function showMap(panel, m, man, base, ev, rev) {
     clear(panel);
     var a = artifact(man, base, m.art);
@@ -809,8 +878,17 @@
     var size = fmtBytes(a.bytes);
     var title = str(man.title || ev.title || ev.event_id, 160);
     var loading = loadingBox('Loading the map' + (size ? ' (' + size + ')' : '') + '…');
-    var img = el('img', { alt: label + ', ' + title + ', ShakeMap ' + revLabel(rev) + '. The classes are listed in the legend next to the map.', decoding: 'async', loading: 'lazy' });
-    var frame = el('a', { class: 'map-frame', href: a.url, target: '_blank', rel: 'noopener', title: 'Open the full-size map in a new tab' }, [loading, img]);
+    var alt = mapAlt(label, title, rev);
+    var img = el('img', { alt: alt, decoding: 'async', loading: 'lazy' });
+    // phone fix L1: the map opens the full-size viewer (zoom and pan); the link still opens the PNG for a modified click or without the viewer
+    var frame = el('a', { class: 'map-frame', href: a.url, target: '_blank', rel: 'noopener', title: 'Open the full-size map (zoom and pan)' }, [loading, img]);
+    var zoomInfo = { url: a.url, alt: alt, title: m.tab === 'Before (baseline)' ? 'Before map (baseline)' : m.tab + ' map', legend: legendData(m, man) };
+    var zoomBtn = el('button', { type: 'button', class: 'zoom-open', 'aria-haspopup': 'dialog', text: 'Open full-size map (zoom and pan)' });
+    zoomBtn.addEventListener('click', function () { openZoom(zoomInfo, zoomBtn); });
+    frame.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); openZoom(zoomInfo, frame);
+    });
     var slow = setTimeout(function () {
       setLoadingText(frame, 'Still loading the map' + (size ? ' (' + size + ')' : '') + '. It is a large image; on a slow connection this takes a while.');
     }, CFG.imgSlowMs);
@@ -822,20 +900,70 @@
     img.addEventListener('error', function () {
       clearTimeout(slow);
       var l = frame.querySelector('.loading');
-      if (l) { clear(l).appendChild(el('span', { text: 'The map image could not be loaded. Try "Open full size" below, or reload the page later.' })); }
+      if (l) { clear(l).appendChild(el('span', { text: 'The map image could not be loaded. Try "Open the PNG file" below, or reload the page later.' })); }
     });
     img.src = a.url;
+    var note = m.key === 'change' ? el('div', { class: 'map-note-slot' }) : null;
     panel.appendChild(el('div', { class: 'map-col' }, [
+      note,
       el('figure', { class: 'map-figure' }, [
         frame,
-        el('figcaption', null, [mapCredit(), el('span', { class: 'map-caption', text: label + '. Tap or click the map to open it full size.' })])
+        zoomBtn,
+        el('figcaption', null, [mapCredit(), el('span', { class: 'map-caption', text: label + '. Tap or click the map to open it full size, with zoom and pan.' })])
       ]),
       el('div', { class: 'map-links' }, [
-        el('a', { href: a.url, target: '_blank', rel: 'noopener', text: 'Open full size' }),
+        el('a', { href: a.url, target: '_blank', rel: 'noopener', text: 'Open the PNG file' }),
         el('a', { href: a.url, download: dlName(ev, rev, a.path), text: 'Download PNG' + (size ? ' (' + size + ')' : '') })
       ])
     ]));
     panel.appendChild(legendBox(m, man));
+    if (note) changeNote(note, man, base);
+  }
+
+  /* 9 Dec 2026 (phone fix L8): when the bulletin's change table puts 100 % of the area in "little or no change", say so in one
+     sentence above the change map. Read from the published bulletin Markdown of this revision (bulletin_en_md); nothing is
+     computed here, the share and the area are copied from the table as printed. */
+  function mdCells(line) {
+    var t = String(line).trim();
+    if (t.charAt(0) !== '|') return null;
+    return t.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+  }
+  function changeTableNote(md) {
+    var lines = String(md || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var head = mdCells(lines[i]);
+      if (!head || !/^change class$/i.test(head[0])) continue;
+      var iShare = -1, iArea = -1, iOdds = -1;
+      head.forEach(function (h, k) {
+        if (/^share of the area/i.test(h)) iShare = k;
+        else if (/^area \(km/i.test(h)) iArea = k;
+        else if (/^odds after divided by odds before/i.test(h)) iOdds = k;
+      });
+      if (iShare < 0) return null;
+      for (var j = i + 1; j < lines.length; j++) {
+        var c = mdCells(lines[j]);
+        if (!c) break;
+        if ((c[0] || '').toLowerCase() !== 'little or no change') continue;
+        var share = c[iShare] || '';
+        if (!/^\d+(\.\d+)?$/.test(share) || parseFloat(share) !== 100) return null;
+        var area = iArea >= 0 && /^\d[\d,]*(\.\d+)?$/.test(c[iArea] || '') ? c[iArea] : null;
+        var range = iOdds >= 0 && /^[a-z0-9 .,]{1,40}$/i.test(c[iOdds] || '') ? c[iOdds] : null;
+        var land = /counted on land where the ShakeMap intensity is MMI 5(\.0)? or higher/i.test(md);
+        return 'In the bulletin’s change table, 100 % of ' + (land ? 'the land with shaking intensity MMI 5 or more' : 'the area it counts') +
+          (area ? ' (' + area + ' km²)' : '') + ' is in the class “little or no change”' +
+          (range ? ' (odds after divided by odds before ' + range + ')' : '') + '.';
+      }
+      return null;
+    }
+    return null;
+  }
+  function changeNote(slot, man, base) {
+    var md = artifact(man, base, 'bulletin_en_md');
+    if (!md) return;
+    getText(md.url).then(function (t) {
+      var s = changeTableNote(t);
+      if (s && slot.isConnected && !slot.firstChild) slot.appendChild(el('p', { class: 'map-note', text: s }));
+    }, function () { /* no sentence when the bulletin text cannot be read */ });
   }
   /* one-line credit under every map image (deploy/LICENCE_CHECK.md section 5); the full block is in the footer (#credits) */
   function mapCredit() {
@@ -849,6 +977,155 @@
     ]);
   }
 
+  /* ---------------------------------------------------------------- full-size map viewer (9 Dec 2026, phone fix L1)
+     A full-screen layer with the full-resolution PNG (the same file as on the page, so it is already in the browser's cache).
+     Drag or scroll to move; pinch, Ctrl + mouse wheel, the + and − buttons or the + and - keys to zoom; double-tap or
+     double-click switches between the whole map and 100 %. Escape, "Close" or the phone's Back button closes it. No library. */
+  var Z = null;
+  /* new scroll offset along one axis that keeps the image point under position c of the view in place when the scale goes
+     from s0 to s1 (size: image size in pixels; view: visible size; a smaller image is centred, so its offset is not scrollable) */
+  function zoomScroll(scroll, c, s0, s1, size, view) {
+    var off0 = Math.max(0, (view - size * s0) / 2), off1 = Math.max(0, (view - size * s1) / 2);
+    var u = (scroll + c - off0) / s0;
+    return Math.min(Math.max(0, size * s1 - view), Math.max(0, u * s1 + off1 - c));
+  }
+  function openZoom(o, opener) {
+    if (Z) return;
+    var img = el('img', { alt: o.alt, draggable: 'false', decoding: 'async', hidden: true });
+    var msg = el('p', { class: 'zoom-msg', role: 'status', text: 'Loading the full-size map…' });
+    var view = el('div', { class: 'zoom-view', tabindex: '0', role: 'group',
+      'aria-label': 'Full-size map. Drag or use the arrow keys to move; pinch, the + and − buttons or the + and - keys to zoom.' }, [msg, img]);
+    var zb = function (text, label, cls) { return el('button', { type: 'button', class: 'zbtn' + (cls ? ' ' + cls : ''), 'aria-label': label, text: text }); };
+    var bOut = zb('−', 'Zoom out'), bIn = zb('+', 'Zoom in'), bFit = zb('Fit', 'Show the whole map'), b100 = zb('100 %', 'Actual size (100 %)');
+    var bClose = zb('Close', 'Close the full-size map', 'zbtn-close');
+    var pct = el('span', { class: 'zoom-pct', 'aria-hidden': 'true' });
+    var L = o.legend, ul = el('ul');
+    L.classes.forEach(function (c) { ul.appendChild(el('li', null, [swatch(c), el('span', { text: c[0] })])); });
+    var box = el('div', { class: 'zoom', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'zoom-h' }, [
+      el('div', { class: 'zoom-bar' }, [
+        el('h2', { class: 'zoom-title', id: 'zoom-h', text: o.title + ', full size' }),
+        el('div', { class: 'zoom-tools' }, [bOut, pct, bIn, bFit, b100]),
+        bClose
+      ]),
+      view,
+      el('div', { class: 'zoom-foot' }, [el('p', { class: 'zoom-legend-title', text: 'Legend: ' + L.title }), ul,
+        el('p', { class: 'zoom-hint', text: 'Drag to move. Pinch, or use + and −, to zoom. Double-tap for the whole map or 100 %.' })])
+    ]);
+    var W = 0, H = 0, s = 1, minS = 1, maxS = 3;
+    function fitScale() { return W && H ? Math.min(view.clientWidth / W, view.clientHeight / H) : 1; }
+    function setScale(ns, cx, cy) {
+      if (!W) return;
+      ns = Math.max(minS, Math.min(maxS, ns));
+      if (cx === undefined) { cx = view.clientWidth / 2; cy = view.clientHeight / 2; }
+      var sl = zoomScroll(view.scrollLeft, cx, s, ns, W, view.clientWidth), st = zoomScroll(view.scrollTop, cy, s, ns, H, view.clientHeight);
+      s = ns;
+      img.style.width = Math.round(W * s) + 'px'; img.style.height = Math.round(H * s) + 'px';
+      view.scrollLeft = sl; view.scrollTop = st;
+      pct.textContent = Math.round(s * 100) + ' %';
+      bOut.disabled = s <= minS + 1e-3; bIn.disabled = s >= maxS - 1e-3;
+    }
+    function toggle(cx, cy) { setScale(s < 0.999 ? 1 : minS, cx, cy); }
+    img.addEventListener('load', function () {
+      W = img.naturalWidth; H = img.naturalHeight;
+      if (msg.parentNode) msg.parentNode.removeChild(msg);
+      img.hidden = false;
+      minS = Math.min(1, fitScale());
+      s = 1; img.style.width = W + 'px'; img.style.height = H + 'px';
+      view.scrollLeft = (W - view.clientWidth) / 2; view.scrollTop = (H - view.clientHeight) / 2;   // open at 100 %, centred
+      setScale(1);
+    });
+    img.addEventListener('error', function () { msg.textContent = 'The full-size map could not be loaded. Use "Open the PNG file" below the map instead.'; });
+    bIn.addEventListener('click', function () { setScale(s * 1.5); });
+    bOut.addEventListener('click', function () { setScale(s / 1.5); });
+    bFit.addEventListener('click', function () { setScale(minS); });
+    b100.addEventListener('click', function () { setScale(1); });
+    bClose.addEventListener('click', function () { closeZoom(false); });
+
+    // touch and mouse: one pointer moves the map, two pointers pinch; a short tap twice switches whole map / 100 %
+    var pts = {}, pinch = null, moved = 0, tapT = 0, tapX = 0, tapY = 0;
+    function rel(x, y) { var r = view.getBoundingClientRect(); return [x - r.left - view.clientLeft, y - r.top - view.clientTop]; }
+    function startPinch() {
+      var k = Object.keys(pts); if (k.length !== 2) { pinch = null; return; }
+      var a = pts[k[0]], b = pts[k[1]], m = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinch = { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), s: s, mx: m[0], my: m[1] };
+    }
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (view.setPointerCapture) { try { view.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } }
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (Object.keys(pts).length === 1) moved = 0;
+      startPinch();
+      view.classList.add('dragging');
+    });
+    view.addEventListener('pointermove', function (e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (pinch) {
+        var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]], m = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+        view.scrollLeft -= m[0] - pinch.mx; view.scrollTop -= m[1] - pinch.my;
+        pinch.mx = m[0]; pinch.my = m[1];
+        setScale(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, m[0], m[1]);
+      } else if (Object.keys(pts).length === 1) {
+        view.scrollLeft -= dx; view.scrollTop -= dy;
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      startPinch();
+      if (Object.keys(pts).length) return;
+      view.classList.remove('dragging');
+      if (e.type !== 'pointerup' || moved > 12) return;
+      var now = Date.now();
+      if (now - tapT < 400 && Math.abs(e.clientX - tapX) < 30 && Math.abs(e.clientY - tapY) < 30) {
+        var c = rel(e.clientX, e.clientY); toggle(c[0], c[1]); tapT = 0;
+      } else { tapT = now; tapX = e.clientX; tapY = e.clientY; }
+    }
+    view.addEventListener('pointerup', up);
+    view.addEventListener('pointercancel', up);
+    view.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey) return;                        // a plain wheel scrolls; Ctrl + wheel (and a touchpad pinch) zooms
+      e.preventDefault();
+      var c = rel(e.clientX, e.clientY); setScale(s * Math.pow(1.0018, -e.deltaY), c[0], c[1]);
+    }, { passive: false });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeZoom(false); return; }
+      if (e.key === 'Tab') {                          // keep the focus inside the viewer
+        var f = [bOut, bIn, bFit, b100, bClose, view].filter(function (x) { return !x.disabled; });
+        var i = f.indexOf(document.activeElement);
+        if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+        return;
+      }
+      if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setScale(s * 1.5); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); setScale(s / 1.5); }
+      else if (e.key === '0') { e.preventDefault(); setScale(minS); }
+      else if (e.key === '1') { e.preventDefault(); setScale(1); }
+    });
+    function onResize() { if (!W) return; minS = Math.min(1, fitScale()); setScale(Math.max(s, minS)); }
+    window.addEventListener('resize', onResize);
+
+    Z = { box: box, opener: opener, onResize: onResize, pushed: false };
+    document.body.appendChild(box);
+    document.documentElement.classList.add('zoom-lock');
+    try { history.pushState({ rlsZoom: 1 }, '', location.href); Z.pushed = true; } catch (x) { /* Back button then leaves the page */ }
+    img.src = o.url;
+    bClose.focus();
+  }
+  function closeZoom(fromHistory) {
+    if (!Z) return;
+    var z = Z; Z = null;
+    window.removeEventListener('resize', z.onResize);
+    if (z.box.parentNode) z.box.parentNode.removeChild(z.box);
+    document.documentElement.classList.remove('zoom-lock');
+    if (!fromHistory && z.pushed && history.state && history.state.rlsZoom) history.back();
+    var f = z.opener && z.opener.isConnected ? z.opener : $('event');
+    try { f.focus({ preventScroll: true }); } catch (x) { f.focus(); }
+  }
+
   /* ---------------------------------------------------------------- object lists and any other published files */
   var SHOWN = { after_png: 1, baseline_png: 1, change_png: 1, bulletin_en_pdf: 1, bulletin_zh_pdf: 1, bulletin_en_md: 1, bulletin_zh_md: 1 };
   var LISTS = {
@@ -860,6 +1137,27 @@
                              licence: 'Derived from Copernicus WorldDEM-90 terrain (© DLR e.V., © Airbus DS)' }
   };
   var FORMATS = { csv: 'CSV', geojson: 'GeoJSON', json: 'JSON', txt: 'text', tif: 'GeoTIFF', tiff: 'GeoTIFF', zip: 'ZIP', md: 'text', pdf: 'PDF', png: 'PNG' };
+  /* 9 Dec 2026 (phone fix L7): a button that shows a published plain-text file inside the page, wrapped to the screen width
+     (a .txt file opened on its own is laid out about 980 px wide on a phone). Loaded on first open; text inserted as text. */
+  function textReader(url, label, what) {
+    var id = 'txt-' + (++S.txtId);
+    var panel = el('div', { class: 'txt-view', id: id, hidden: true });
+    var btn = el('button', { type: 'button', class: 'linkbtn', 'aria-expanded': 'false', 'aria-controls': id, text: label });
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = open ? 'Hide the ' + what : label;
+      panel.hidden = !open;
+      if (!open || panel.firstChild) return;
+      panel.appendChild(el('p', { class: 'muted small', role: 'status', text: 'Loading the ' + what + '…' }));
+      getText(url).then(function (t) {
+        clear(panel).appendChild(el('pre', { class: 'txt', lang: 'en', text: str(t, 200000) }));
+      }, function (e) {
+        clear(panel).appendChild(el('p', { class: 'muted small', text: 'The ' + what + ' could not be loaded here (' + errText(e) + '); open or download the file instead.' }));
+      });
+    });
+    return { button: btn, panel: panel };
+  }
   function isNotice(key, a) { return /^odbl_notice/i.test(key) || /(^|\/)ODBL_NOTICE\.txt$/i.test(a.path); }
   function otherDownloads(man, base, ev, rev) {
     var keys = Object.keys(man.artifacts || {}).filter(function (k) { return !SHOWN[k]; });
@@ -884,10 +1182,15 @@
       var li = el('li', null, el('span', { class: 'dl-title', text: title + (fmt ? ' (' + fmt + (size ? ', ' + size : '') + ')' : '') }));
       if (o.def && a.label) li.appendChild(el('span', { class: 'mt-note', text: str(a.label, 200) }));
       if (lic) li.appendChild(el('span', { class: 'mt-note' }, ['Licence: ', licHref ? el('a', { href: licHref, target: '_blank', rel: 'noopener noreferrer', text: lic }) : lic]));
+      // phone fix L7: a plain-text file has no phone layout, so it can also be read here, in the page; the .txt link stays
+      var reader = noticeUrl ? textReader(noticeUrl, 'Read the ODbL notice here', 'notice')
+        : (ext === 'txt' && !(num(a.bytes) && a.bytes > 200000) ? textReader(a.url, 'Read it here', 'text') : null);
       li.appendChild(el('span', { class: 'dl-links' }, [
         el('a', { href: a.url, download: dlName(ev, rev, a.path), text: 'Download' }),
-        noticeUrl ? el('a', { href: noticeUrl, target: '_blank', rel: 'noopener', type: 'text/plain', text: 'ODbL notice' }) : null
+        reader ? reader.button : null,
+        noticeUrl ? el('a', { href: noticeUrl, target: '_blank', rel: 'noopener', type: 'text/plain', text: 'ODbL notice (.txt)' }) : null
       ]));
+      if (reader) li.appendChild(reader.panel);
       return li;
     };
     var sec = el('section', { 'aria-labelledby': 'files-h' }, el('h4', { id: 'files-h', text: 'Lists and other files' }));
@@ -1022,6 +1325,7 @@
       if (/(^|&)e=/.test(location.hash.replace(/^#/, ''))) clearNotice('newer');
       route(true);
     });
+    window.addEventListener('popstate', function () { if (Z) closeZoom(true); });   // the phone's Back button closes the map viewer
     setInterval(function () { if (document.visibilityState !== 'hidden') refresh(); }, CFG.refreshMs);
     setInterval(function () { if (S.status) renderStatus(); }, 60000);
     document.addEventListener('visibilitychange', function () {
@@ -1031,6 +1335,13 @@
     loadStatus();
     loadIndex(false);
   }
+  /* deploy/site_unit_test.js loads this file in Node to test the helpers below; in a browser `module` does not exist and nothing
+     is exported */
+  if (typeof module === 'object' && module && module.exports) {
+    module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel,
+                       mapAlt: mapAlt, zoomScroll: zoomScroll, ago: ago };
+  }
+  if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

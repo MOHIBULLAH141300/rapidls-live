@@ -62,6 +62,7 @@ img { max-width: 100%; }
 .system-line strong { color: var(--fg); }
 .dot { display: inline-block; width: .65em; height: .65em; border-radius: 50%; margin-right: .35em; vertical-align: .05em; background: #9aa1ad; }
 .dot-ok { background: #1f9d55; } .dot-stale { background: #d08a00; } .dot-err { background: #c62828; }
+.system-line strong.late { color: var(--fg); }
 
 /* notices */
 .notices:empty { display: none; }
@@ -102,14 +103,15 @@ img { max-width: 100%; }
 .facts dt { color: var(--muted); font-size: .88rem; padding-top: .1em; }
 .facts dd { margin: 0; }
 details.more-facts { margin: 4px 0 8px; }
-details.more-facts summary { cursor: pointer; color: var(--link); font-size: .92rem; padding: 4px 0; }
+details.more-facts summary { cursor: pointer; color: var(--link); font-size: .92rem; padding: 10px 0; min-height: 44px; line-height: 24px; }
 @media (min-width: 560px) { .facts dt { font-size: .92rem; } }
 
 /* revision picker */
 .rev { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 12px 0 4px; }
 .rev label { font-weight: 600; }
 select, button { font: inherit; }
-select { max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); }
+select { max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); min-height: 44px; }
+.rev select { flex: 1 1 15rem; }
 
 /* map viewer */
 .tabs { display: flex; gap: 6px; margin: 10px 0; }
@@ -119,20 +121,67 @@ select { max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); borde
 @media (prefers-color-scheme: dark) { .tab[aria-selected="true"] { color: #1a1208; } }
 .tab:hover { border-color: var(--acc); }
 
+/* 9 Dec 2026 phone fix (L1): the legend sits beside the map only from 1200 px, where the map column stays wide; below that
+   it follows the map. On phones (< 700 px) the map frame uses the full screen width: it reaches over the page margin (12 px),
+   the card padding (14 px) and the card border (1 px) on each side. */
 .map-area { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 700px) { .map-area { grid-template-columns: minmax(0, 1fr) 240px; align-items: start; } }
+@media (min-width: 1200px) { .map-area { grid-template-columns: minmax(0, 1fr) 240px; align-items: start; } }
 .map-col { min-width: 0; }
 .map-figure { margin: 0; min-width: 0; }
 .map-credit { display: block; font-size: .8rem; line-height: 1.4; color: var(--muted); margin-bottom: 4px; }
 .map-credit a { color: var(--link); }
+.map-credit a.to-credits { display: inline-block; white-space: nowrap; padding: 14px 0; margin: -14px 0; }   /* 44 px tap height, same line height */
 .map-caption { display: block; }
 .map-frame { position: relative; display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; min-height: 220px; }
 .map-frame.loaded { min-height: 0; }
-.map-frame img { display: block; width: 100%; height: auto; max-height: calc(100vh - 120px); object-fit: contain; }
+.map-frame img { display: block; width: 100%; height: auto; }
+@media (max-width: 699.98px) { .map-frame { margin: 0 -27px; border-left: 0; border-right: 0; border-radius: 0; } }
+@media (min-width: 700px) { .map-frame img { max-height: calc(100vh - 120px); object-fit: contain; } }
 .map-frame .loading { position: absolute; inset: 0; justify-content: center; background: var(--card); padding: 12px; text-align: center; }
 .map-frame.loaded .loading { display: none; }
 .map-figure figcaption { font-size: .9rem; color: var(--muted); margin-top: 6px; }
-.map-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .92rem; margin-top: 4px; }
+.zoom-open { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 10px 0 6px; padding: 6px 14px;
+  border: 2px solid var(--acc); border-radius: 8px; background: var(--card); color: var(--acc); font-weight: 700; cursor: pointer; text-align: center; }
+.zoom-open:hover { background: var(--acc-bg); }
+@media (min-width: 700px) { .zoom-open { display: inline-flex; width: auto; } }
+.map-links { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: .92rem; margin-top: 2px; }
+.map-note { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--info-line); border-left-width: 5px; border-radius: 6px; background: var(--info-bg); font-size: .95rem; }
+
+/* phone fix (L5): stand-alone links and buttons are at least 44 px tall; links inside sentences keep the text size */
+.map-links a, .dl-links a, .dl-links button { display: inline-flex; align-items: center; min-height: 44px; }
+.linkbtn { border: 0; padding: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
+.linkbtn:hover { text-decoration-thickness: 2px; }
+
+/* phone fix (L7): a plain-text notice shown in the page, wrapped to the screen */
+.txt-view { margin-top: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.txt-view pre.txt { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .88rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+
+/* phone fix (L1): full-size map viewer (a full-screen layer; always dark around the white map) */
+html.zoom-lock, html.zoom-lock body { overflow: hidden; }
+.zoom { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #111418; color: #eef0f3; touch-action: none; }
+.zoom-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title close" "tools tools"; gap: 6px 8px; align-items: center; padding: 6px 8px; background: #1d2127; }
+@media (min-width: 640px) { .zoom-bar { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title tools close"; } }
+.zoom-title { grid-area: title; margin: 0; font-size: 1rem; color: #fff; }
+.zoom-tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.zbtn { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #8a919c; border-radius: 6px; background: #2b3038; color: #fff; font-weight: 700; cursor: pointer; }
+.zbtn:hover { background: #3a404b; }
+.zbtn:disabled { opacity: .45; cursor: default; }
+.zbtn-close { grid-area: close; background: #eef0f3; color: #111418; border-color: #eef0f3; }
+.zbtn-close:hover { background: #fff; }
+.zoom-pct { min-width: 3.6em; text-align: center; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.zoom-view { flex: 1 1 auto; min-height: 0; display: flex; overflow: auto; background: #fff; cursor: grab; overscroll-behavior: contain; }
+.zoom-view.dragging { cursor: grabbing; }
+.zoom-view img { flex: none; display: block; margin: auto; max-width: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.zoom-view img[hidden] { display: none; }
+.zoom-msg { margin: auto; padding: 16px; color: #1d2127; text-align: center; }
+.zoom-foot { padding: 6px 10px 8px; background: #1d2127; font-size: .82rem; line-height: 1.35; }
+.zoom-foot p { margin: 0; }
+.zoom-foot ul { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0; padding: 0; }
+.zoom-foot li { display: flex; align-items: center; gap: 6px; }
+.zoom-foot .sw { margin-top: 0; border-color: #c9ced6; }
+.zoom-hint { color: #b9c0ca; }
+.zoom :focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+.zoom-view:focus-visible { outline-offset: -3px; }
 
 .legend { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: .92rem; background: var(--bg); }
 .legend h3 { margin: 0 0 6px; font-size: .95rem; }
@@ -147,7 +196,7 @@ select { max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); borde
 .downloads { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 8px; }
 .downloads li { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 .downloads .dl-title { font-weight: 600; }
-.downloads .dl-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
+.downloads .dl-links { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 2px; }
 .mt-note { display: block; font-size: .86rem; color: var(--muted); }
 
 .summary-list { margin: 6px 0; padding-left: 1.2em; }
@@ -164,7 +213,7 @@ select { max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); borde
 .hist-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .more { margin-top: 10px; }
 
-.btn { display: inline-block; border: 1px solid var(--acc); color: var(--acc); background: transparent; padding: 7px 12px; border-radius: 6px; cursor: pointer; min-height: 40px; }
+.btn { display: inline-block; border: 1px solid var(--acc); color: var(--acc); background: transparent; padding: 7px 12px; border-radius: 6px; cursor: pointer; min-height: 44px; }
 .btn:hover { background: var(--acc-bg); }
 
 .history { margin-bottom: 14px; }
