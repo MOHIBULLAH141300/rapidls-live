@@ -1,6 +1,6 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-10T14:44:27Z",
+ "generated_utc": "2026-12-10T14:55:23Z",
  "events": [
   {
    "event_id": "us6000uh7x",
@@ -13,9 +13,18 @@
    "kind": "live",
    "status": "no_map",
    "latest_ready_revision": null,
-   "current_revision": "sm_us_v2__m002__b6",
+   "current_revision": "sm_us_v3__m002__b6",
    "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000uh7x",
    "revisions": [
+    {
+     "revision_key": "sm_us_v3__m002__b6",
+     "shakemap_version": "3",
+     "status": "no_map",
+     "published_utc": null,
+     "manifest": null,
+     "attempts": 1,
+     "status_reason": "No map: no land reaches shaking intensity V."
+    },
     {
      "revision_key": "sm_us_v2__m002__b6",
      "shakemap_version": "2",
