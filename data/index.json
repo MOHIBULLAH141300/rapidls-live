@@ -1,6 +1,6 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-14T10:34:30Z",
+ "generated_utc": "2026-12-14T10:44:27Z",
  "events": [
   {
    "event_id": "us7000u63y",
@@ -11,17 +11,17 @@
    "lon": 163.8266,
    "lat": 59.4069,
    "kind": "live",
-   "status": "processing",
-   "latest_ready_revision": null,
+   "status": "ready",
+   "latest_ready_revision": "sm_us_v1__m002__b6",
    "current_revision": "sm_us_v1__m002__b6",
    "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u63y",
    "revisions": [
     {
      "revision_key": "sm_us_v1__m002__b6",
      "shakemap_version": "1",
-     "status": "processing",
-     "published_utc": null,
-     "manifest": null
+     "status": "ready",
+     "published_utc": "2026-12-14T10:39:15Z",
+     "manifest": "data/events/us7000u63y/sm_us_v1__m002__b6/manifest.json"
     }
    ]
   },

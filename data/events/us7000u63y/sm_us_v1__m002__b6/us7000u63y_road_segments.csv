@@ -1,0 +1,8 @@
+# Road segments of at most 1 km (OpenStreetMap motorway to tertiary): 90th percentile of the after-map relative likelihood over the map's land cells (MMI >= 5) within 100 m
+# Applicability check (share of the shaken land outside the training range; not validated for version-2 models; not a measure of skill): 100.0 % of the shaken land is outside the training range in at least one input (level: NOT RELIABLE, mostly outside the training conditions)
+# Values: relative likelihood, not shown to be calibrated; read as a ranking
+# © OpenStreetMap contributors (ODbL); a published list is a derived database under ODbL
+# Source: osm_roads_motorway_to_tertiary.json, SHA-256 54a032ccc41aafcee4f296d302862a218480bb3a00a49ae3ecc6cb3eb61db042
+# Counts: {"by_class": {"motorway": 0, "primary": 0, "secondary": 0, "tertiary": 0, "trunk": 0}, "listed": 0, "segments": 21, "ways_inside_map_grid": 4, "ways_read": 4, "without_map_cell_within_radius": 21}
+# Note added on publication: the columns max_probability and mean_probability hold the model's relative-likelihood score (not a calibrated probability); the column names are kept unchanged for compatibility.
+rank,segment_id,osm_way_id,road_class,ref,name,length_km,value_p90,n_cells,max_probability,mean_probability,lon_mid,lat_mid
