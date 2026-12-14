@@ -1,7 +1,30 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-14T10:24:28Z",
+ "generated_utc": "2026-12-14T10:34:30Z",
  "events": [
+  {
+   "event_id": "us7000u63y",
+   "title": "M 5.7 - 46 km ENE of Ossora, Russia",
+   "place": "46 km ENE of Ossora, Russia",
+   "origin_time_utc": "2026-12-14T10:08:23Z",
+   "magnitude": 5.7,
+   "lon": 163.8266,
+   "lat": 59.4069,
+   "kind": "live",
+   "status": "processing",
+   "latest_ready_revision": null,
+   "current_revision": "sm_us_v1__m002__b6",
+   "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u63y",
+   "revisions": [
+    {
+     "revision_key": "sm_us_v1__m002__b6",
+     "shakemap_version": "1",
+     "status": "processing",
+     "published_utc": null,
+     "manifest": null
+    }
+   ]
+  },
   {
    "event_id": "us6000uh7x",
    "title": "M 5.9 - western Indian-Antarctic Ridge",
