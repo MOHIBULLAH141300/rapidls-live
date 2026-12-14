@@ -1,0 +1,22 @@
+RapidLS Live: notice for us6000ucfm_road_segments.csv (event us6000ucfm, revision sm_us_v5__m002__b5)
+HISTORICAL DEMONSTRATION: a past earthquake replayed after the event through the automatic chain; not a live result.
+
+Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL) 1.0.
+© OpenStreetMap contributors. Copyright and licence: https://www.openstreetmap.org/copyright
+ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+us6000ucfm_road_segments.csv is a derivative database of OpenStreetMap data and is published under the ODbL 1.0 only.
+The maps (PNG) and bulletins (PDF, Markdown) of this revision are produced works that use it.
+
+Method (ODbL 4.6: how the list was made from OpenStreetMap; the road step of RapidLS 1.0, decision record D4.2):
+1. One Overpass API query for OpenStreetMap ways tagged highway = motorway, trunk, primary, secondary or tertiary, or their
+   _link ways, inside the box of the map area widened by one 90 m cell:
+   [out:json][timeout:900];way["highway"~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"](-11.65042,-76.65042,-10.19958,-75.44958);out geom;
+   sent to https://overpass-api.de/api/interpreter on 2026-12-07T19:00:47Z (OpenStreetMap data as of 2026-12-07T18:58:51Z; 1761 ways in the response; SHA-256 of the response bb4c106dc121ecaaebffe18247f45f72602afa5d6283af47b35339fc3a70f7c7).
+2. A _link way is counted in its main class (e.g. primary_link as primary). Kept tags: ref, and name:en where present, else name.
+3. Each way is clipped to the box of the map grid and cut into the smallest number of equal-length pieces of at most 1 km.
+4. Each piece is valued by the 90th percentile of the after-map relative likelihood over the map's land cells with shaking
+   intensity (MMI) 5 or more whose centres lie within 100 m of the piece; pieces without such a cell are left out.
+5. The pieces are ranked by this value, highest first.
+Columns from OpenStreetMap: osm_way_id, road_class, ref, name. Computed by RapidLS: rank, segment_id, length_km, value_p90,
+n_cells, max_probability, mean_probability, lon_mid, lat_mid. Values are relative likelihoods (not calibrated): a ranking.
