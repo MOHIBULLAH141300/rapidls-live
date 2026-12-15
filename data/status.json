@@ -1,13 +1,12 @@
 {
  "schema": "rapidls-live-status/1",
- "last_check_started_utc": "2026-12-15T05:14:22Z",
- "last_successful_check_utc": "2026-12-15T04:44:24Z",
- "state": "error",
+ "last_check_started_utc": "2026-12-15T05:24:27Z",
+ "last_successful_check_utc": "2026-12-15T05:24:30Z",
+ "state": "checked",
  "check_running": false,
- "feed_events": 33,
+ "feed_events": 32,
  "monitor_interval_minutes": 10,
  "worker_host": "local Windows PC (must be on and online)",
  "activated_utc": "2026-12-07T18:53:35Z",
- "generated_utc": "2026-12-15T05:14:23Z",
- "last_error_utc": "2026-12-15T05:14:22Z"
+ "generated_utc": "2026-12-15T05:24:37Z"
 }
