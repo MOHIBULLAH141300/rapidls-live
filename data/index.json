@@ -1,7 +1,22 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-16T01:04:28Z",
+ "generated_utc": "2026-12-16T01:14:30Z",
  "events": [
+  {
+   "event_id": "us7000u6fx",
+   "title": "M 5.7 - Bonin Islands, Japan region",
+   "place": "Bonin Islands, Japan region",
+   "origin_time_utc": "2026-12-16T01:00:47Z",
+   "magnitude": 5.7,
+   "lon": 138.9595,
+   "lat": 27.4429,
+   "kind": "live",
+   "status": "processing",
+   "latest_ready_revision": null,
+   "current_revision": null,
+   "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6fx",
+   "revisions": []
+  },
   {
    "event_id": "us7000u63y",
    "title": "M 5.7 - 46 km ENE of Ossora, Russia",
