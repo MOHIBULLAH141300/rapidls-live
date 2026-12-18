@@ -1,7 +1,33 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-18T07:24:24Z",
+ "generated_utc": "2026-12-18T07:34:53Z",
  "events": [
+  {
+   "event_id": "us7000u6yx",
+   "title": "M 5.9 - 76 km SSW of Ende, Indonesia",
+   "place": "76 km SSW of Ende, Indonesia",
+   "origin_time_utc": "2026-12-18T07:06:48Z",
+   "magnitude": 5.9,
+   "lon": 121.3981,
+   "lat": -9.4871,
+   "kind": "live",
+   "status": "no_map",
+   "latest_ready_revision": null,
+   "current_revision": "sm_us_v1__m002__b6",
+   "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6yx",
+   "revisions": [
+    {
+     "revision_key": "sm_us_v1__m002__b6",
+     "shakemap_version": "1",
+     "status": "no_map",
+     "published_utc": null,
+     "manifest": null,
+     "attempts": 1,
+     "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+    }
+   ],
+   "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+  },
   {
    "event_id": "us7000u6me",
    "title": "M 5.7 - Rat Islands, Aleutian Islands, Alaska",
