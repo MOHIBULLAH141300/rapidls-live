@@ -1,27 +1,27 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-18T15:04:26Z",
+ "generated_utc": "2026-12-18T15:14:24Z",
  "events": [
   {
    "event_id": "us7000u727",
-   "title": "M 7.1 - 75 km ENE of Shikotan, Russia",
-   "place": "75 km ENE of Shikotan, Russia",
+   "title": "M 7.1 - East of Hokkaido, Japan",
+   "place": "East of Hokkaido, Japan",
    "origin_time_utc": "2026-12-18T12:54:45Z",
    "magnitude": 7.1,
    "lon": 147.6085,
    "lat": 44.0264,
    "kind": "live",
-   "status": "processing",
-   "latest_ready_revision": "sm_us_v1__m002__b6",
+   "status": "ready",
+   "latest_ready_revision": "sm_us_v2__m002__b6",
    "current_revision": "sm_us_v2__m002__b6",
    "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727",
    "revisions": [
     {
      "revision_key": "sm_us_v2__m002__b6",
      "shakemap_version": "2",
-     "status": "processing",
-     "published_utc": null,
-     "manifest": null
+     "status": "ready",
+     "published_utc": "2026-12-18T15:13:24Z",
+     "manifest": "data/events/us7000u727/sm_us_v2__m002__b6/manifest.json"
     },
     {
      "revision_key": "sm_us_v1__m002__b6",

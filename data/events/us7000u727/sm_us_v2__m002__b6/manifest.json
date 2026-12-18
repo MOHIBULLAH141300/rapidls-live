@@ -1,0 +1,242 @@
+{
+ "schema": "rapidls-live-manifest/1",
+ "event_id": "us7000u727",
+ "revision_key": "sm_us_v2__m002__b6",
+ "kind": "live",
+ "status": "ready",
+ "title": "M 7.1 - East of Hokkaido, Japan",
+ "place": "East of Hokkaido, Japan",
+ "origin_time_utc": "2026-12-18T12:54:45Z",
+ "magnitude": 7.1,
+ "magnitude_type": "mww",
+ "lon": 147.6085,
+ "lat": 44.0264,
+ "depth_km": 79.744,
+ "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727",
+ "shakemap": {
+  "source": "us",
+  "version": "2",
+  "map_status": "automatic",
+  "process_timestamp": "2026-12-18T14:57:08Z",
+  "update_time_utc": "2026-12-18T14:58:02Z"
+ },
+ "model": {
+  "model_id": "m002",
+  "sha256": "92eccec03528d2bb60bdfbd2ffe67aa5b8e928d2d18be8ede839f60281e63683",
+  "tool_version": "1.0.0",
+  "bulletin_version": "b6",
+  "code_sha256": "1e302f017bf8d5cbbd00407b925c237d750e5624df67f2927481508180b746aa"
+ },
+ "processing": {
+  "finished_utc": "2026-12-18T15:13:15Z",
+  "seconds": 155.4,
+  "seconds_whole_run": 215.8,
+  "attempt": 1
+ },
+ "published_utc": "2026-12-18T15:13:24Z",
+ "first_published_utc": "2026-12-18T15:13:24Z",
+ "publisher_format": 5,
+ "credits_sha256": "2373a42bdbaf22dd6d2b3684cec270a4e256216ce0defc6b74aa4fbfdb67e595",
+ "bbox": [
+  145.05,
+  42.65,
+  149.5,
+  45.65
+ ],
+ "summary": {
+  "area_mmi5_km2": 4557.7,
+  "max_mmi": 6.6,
+  "predicted_landslide_area_km2": 1.55,
+  "predicted_landslide_area_baseline_km2": 1.26,
+  "range_km2": [
+   0.11,
+   7.84
+  ],
+  "applicability_level": "not reliable",
+  "applicability_outside_share": 0.7533
+ },
+ "data_gaps": {
+  "roads": "available",
+  "settlements": "available"
+ },
+ "legend": {
+  "after_and_baseline": {
+   "title": "relative likelihood that a 90 m cell is mostly landslide (not calibrated)",
+   "classes": [
+    {
+     "name": "low",
+     "range": "below 0.005"
+    },
+    {
+     "name": "moderate",
+     "range": "0.005 to 0.01"
+    },
+    {
+     "name": "elevated",
+     "range": "0.01 to 0.02"
+    },
+    {
+     "name": "high",
+     "range": "0.02 and above"
+    }
+   ]
+  },
+  "change": {
+   "title": "odds after divided by odds before (change between the two model runs: this earthquake's shaking vs the weak reference shaking)",
+   "classes": [
+    {
+     "name": "little or no change",
+     "range": "below 1.5"
+    },
+    {
+     "name": "raised",
+     "range": "1.5 to below 3"
+    },
+    {
+     "name": "strongly raised",
+     "range": "3 and above"
+    }
+   ],
+   "change_label": "ranking within an earthquake supported by held-out data; size of the change and change classes not confirmed"
+  }
+ },
+ "artifacts": {
+  "after_png": {
+   "path": "after.png",
+   "bytes": 285018,
+   "sha256": "eb20cc21fafbde82e5c4a56183337154d7473c7bb6d5331f2b9b64f21943170d",
+   "source_name": "us7000u727_after.png",
+   "source_sha256": "116d732e1f6914e94cf89fad57d34b655d35d783113a93abf73542962536cc03",
+   "source_bytes": 265087,
+   "label": "After map: relative likelihood with this earthquake's shaking",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "credit strip of 100 pixels added below the map (data credits, map licence); the map pixels above it are the run file's"
+  },
+  "baseline_png": {
+   "path": "baseline.png",
+   "bytes": 281385,
+   "sha256": "bb9a1f49a8ea0eb3725da3172e5abf3695c8777bb015867da5bd5169a254ed9e",
+   "source_name": "us7000u727_baseline.png",
+   "source_sha256": "bd9dee607115cbb7e04073d079995efb628bb8b5ad4afe67086f2e666de61623",
+   "source_bytes": 261627,
+   "label": "Before map: relative likelihood without this earthquake's shaking",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "credit strip of 100 pixels added below the map (data credits, map licence); the map pixels above it are the run file's"
+  },
+  "change_png": {
+   "path": "change.png",
+   "bytes": 306790,
+   "sha256": "ab136b05ff7236a8511f06ef009fc0ac579c5fbac3feb55fe0144eb2d53dab56",
+   "source_name": "us7000u727_change.png",
+   "source_sha256": "ae65d144677f423ecb38a8113aa14256263417a3d850a65d182329e3c60a5133",
+   "source_bytes": 287163,
+   "label": "Change map: after compared with before",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "credit strip of 100 pixels added below the map (data credits, map licence); the map pixels above it are the run file's"
+  },
+  "bulletin_en_pdf": {
+   "path": "bulletin_en.pdf",
+   "bytes": 772573,
+   "sha256": "82c1bf9d7089a81c033f7b99ff005c32b7c18b731a11448ff40a78f77ae3ecd9",
+   "source_name": "us7000u727_bulletin.pdf",
+   "source_sha256": "454ab34c858aea6478e4f8f0c93352eb8eb7196cb3e1a5541e69eb84769cb69b",
+   "source_bytes": 768406,
+   "label": "Bulletin (English)",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "one page \"Data credits and licence\" appended as an incremental update (page 10); the run file is unchanged at the start of this file (its first 768406 bytes)"
+  },
+  "bulletin_zh_pdf": {
+   "path": "bulletin_zh.pdf",
+   "bytes": 1111097,
+   "sha256": "e0885084e38cd438a0d000adae187aec24d5195847d714e63f2553d411362180",
+   "source_name": "us7000u727_bulletin_zh.pdf",
+   "source_sha256": "7d6e23a018f425948277cbec70690ed2a1bcd66ed8711e2b63e4e94578c31b8a",
+   "source_bytes": 1011197,
+   "label": "Bulletin (Chinese, machine-written, not reviewed by a native speaker)",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "one page \"Data credits and licence\" appended as an incremental update (page 9) and one page with the credits in Chinese, machine-written (page 10); the run file is unchanged at the start of this file (its first 1011197 bytes)"
+  },
+  "bulletin_en_md": {
+   "path": "bulletin_en.md",
+   "bytes": 17954,
+   "sha256": "82abf0dcc1cd69aa6f90f9ae41c06f652563f9142368ba852ec41163976f6128",
+   "source_name": "us7000u727_bulletin.md",
+   "source_sha256": "7bf217ac60dc9fdf0359b5f55531eae8e2b7866956718336e97f00585fce2cff",
+   "source_bytes": 16083,
+   "label": "Bulletin text (English, Markdown)",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "licence and credits footer added; no run file name to replace (the text links the maps by their published names)",
+   "note": "Plain-text copy of the bulletin as the tool wrote it (from bulletin b5 the text names no run file and links the maps by their published names), with a licence and credits footer added; for a historical demonstration a notice is added as the first lines. A run file name that still appears is replaced by the published name (see source_name and path of each artifact)."
+  },
+  "bulletin_zh_md": {
+   "path": "bulletin_zh.md",
+   "bytes": 18210,
+   "sha256": "cd966fd92a69c788f750c0b2d3bdd2bb4c600c2e8a0f5687cf426cbfca82ba79",
+   "source_name": "us7000u727_bulletin_zh.md",
+   "source_sha256": "91ef9d6822797fe38f91d5695b879aaa7c4dc1fd5c59df934bc63a04b4d9fb72",
+   "source_bytes": 16339,
+   "label": "Bulletin text (Chinese, Markdown, machine-written, not reviewed by a native speaker)",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+   "changes": "licence and credits footer added; no run file name to replace (the text links the maps by their published names)",
+   "note": "Plain-text copy of the bulletin as the tool wrote it (from bulletin b5 the text names no run file and links the maps by their published names), with a licence and credits footer added; for a historical demonstration a notice is added as the first lines. A run file name that still appears is replaced by the published name (see source_name and path of each artifact)."
+  },
+  "villages_csv": {
+   "path": "us7000u727_villages.csv",
+   "bytes": 38674,
+   "sha256": "4d835695cb9332a2b6c8a086457c1b7c605954cb300cb51eb301657609d16b34",
+   "source_name": "us7000u727_villages.csv",
+   "source_sha256": "ab4b5de4d945c6dfd4c42d81e0bca996b79ff6a12129c53a785ceb307b449ff9",
+   "source_bytes": 38390,
+   "label": "Full list named in the bulletin: villages and other populated places (GeoNames), ranked by the after-map relative likelihood within 1 km",
+   "licence": "Places: GeoNames (https://www.geonames.org), CC BY 4.0. List values: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+   "changes": "2 comment lines added (population 0 means not recorded in GeoNames; the *probability columns hold the relative-likelihood score); the data rows are unchanged"
+  },
+  "road_segments_csv": {
+   "path": "us7000u727_road_segments.csv",
+   "bytes": 142817,
+   "sha256": "b4803f4b6f3d577b0965853db5bcd70d022642d383510286d7835be7ccac67bc",
+   "source_name": "us7000u727_road_segments.csv",
+   "source_sha256": "dab0c16510235ab4ef5499f14db6a156aab5c0712afc82706a8382740a1029c4",
+   "source_bytes": 142609,
+   "label": "Full list named in the bulletin: road segments of at most 1 km (OpenStreetMap, motorway to tertiary), ranked by the after-map relative likelihood within 100 m",
+   "licence": "Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/; © OpenStreetMap contributors",
+   "changes": "1 comment line added (the *probability columns hold the relative-likelihood score); the data rows are unchanged",
+   "notice": "ODBL_NOTICE.txt"
+  },
+  "river_blockage_points_csv": {
+   "path": "us7000u727_river_blockage_points.csv",
+   "bytes": 32151,
+   "sha256": "5a461a28fd69995cd0264c21fbdfbbf78fa96ff42ee80a6197812be71064086d",
+   "source_name": "us7000u727_river_blockage_points.csv",
+   "source_sha256": "8e4315de037e94b37a803dcf82854feadec36e8254c69bd15b1afdeba239cee0",
+   "source_bytes": 32078,
+   "label": "Full list named in the bulletin: possible river-blockage points (model-implied; runout and damming are not modelled; not validated)",
+   "licence": "Terrain: Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus DS 2014-2018 (EU and ESA; full notice in the manifest attribution). List values: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+   "changes": "1 header line naming a local file path removed; 1 comment line added (the *probability columns hold the relative-likelihood score); the data rows are unchanged"
+  },
+  "odbl_notice": {
+   "path": "ODBL_NOTICE.txt",
+   "bytes": 2071,
+   "sha256": "a21e026fe2b45ee13d33497233b407ce0ef096913ea8fcf9d81f78552e988083",
+   "label": "ODbL notice and method of the road-segment list (written by the publisher)"
+  }
+ },
+ "notes": [
+  "Relative likelihood that a 90 m cell is mostly landslide: a ranking, not a calibrated probability.",
+  "Automatic model estimate, not a field or satellite observation; made and issued without human checking.",
+  "Applicability check: 75.3 % of the shaken land lies outside the training range in at least one input (level: not reliable)."
+ ],
+ "attribution": [
+  "Earthquake and shaking data: U.S. Geological Survey (USGS ComCat and ShakeMap).",
+  "Terrain: produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; modified: resampled to 90 m and used as a model input).",
+  "Precipitation: CHELSA V2.1 (Karger et al. 2017, 2021; CC0 1.0).",
+  "Lithology: GLiM, Hartmann, J. and Moosdorf, N. (2012), The new global lithological map database GLiM, G3, doi:10.1029/2012GC004370.",
+  "Active faults: GEM Global Active Faults Database, Styron and Pagani (2020), CC BY-SA 4.0 (distance to faults used as a model input).",
+  "Places: GeoNames (https://www.geonames.org), CC BY 4.0.",
+  "Roads: © OpenStreetMap contributors, available under the Open Database License, https://www.openstreetmap.org/copyright",
+  "Model m002 was trained on inventories from the USGS Open Repository of Earthquake-Triggered Ground-Failure Inventories (Schmitt et al. 2017, https://doi.org/10.5066/F7H70DB4) and their original authors.",
+  "Chinese text uses an embedded subset of the Microsoft YaHei font (© 2024 Microsoft Corporation; portions © 2024 Beijing Founder Electronics Co. Ltd.); the font is not covered by the CC BY-SA 4.0 licence of these maps and bulletins.",
+  "Maps and bulletins: automatic model estimates (relative likelihood, not a calibrated probability), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."
+ ]
+}
