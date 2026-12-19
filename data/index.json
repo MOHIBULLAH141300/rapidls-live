@@ -1,7 +1,33 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-19T06:04:26Z",
+ "generated_utc": "2026-12-19T06:36:30Z",
  "events": [
+  {
+   "event_id": "us7000u78j",
+   "title": "M 5.7 - 252 km SE of Masohi, Indonesia",
+   "place": "252 km SE of Masohi, Indonesia",
+   "origin_time_utc": "2026-12-19T06:03:01Z",
+   "magnitude": 5.7,
+   "lon": 130.4188,
+   "lat": -5.059,
+   "kind": "live",
+   "status": "no_map",
+   "latest_ready_revision": null,
+   "current_revision": "sm_us_v1__m002__b6",
+   "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u78j",
+   "revisions": [
+    {
+     "revision_key": "sm_us_v1__m002__b6",
+     "shakemap_version": "1",
+     "status": "no_map",
+     "published_utc": null,
+     "manifest": null,
+     "attempts": 1,
+     "status_reason": "No map: no land reaches shaking intensity V."
+    }
+   ],
+   "status_reason": "No map: no land reaches shaking intensity V."
+  },
   {
    "event_id": "us7000u78e",
    "title": "M 5.5 - 56 km S of Champerico, Guatemala",
