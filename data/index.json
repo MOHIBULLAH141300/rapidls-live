@@ -1,7 +1,33 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-19T05:14:24Z",
+ "generated_utc": "2026-12-19T05:24:32Z",
  "events": [
+  {
+   "event_id": "us7000u78e",
+   "title": "M 5.5 - 56 km S of Champerico, Guatemala",
+   "place": "56 km S of Champerico, Guatemala",
+   "origin_time_utc": "2026-12-19T04:56:46Z",
+   "magnitude": 5.5,
+   "lon": -91.9133,
+   "lat": 13.7809,
+   "kind": "live",
+   "status": "no_map",
+   "latest_ready_revision": null,
+   "current_revision": "sm_us_v1__m002__b6",
+   "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u78e",
+   "revisions": [
+    {
+     "revision_key": "sm_us_v1__m002__b6",
+     "shakemap_version": "1",
+     "status": "no_map",
+     "published_utc": null,
+     "manifest": null,
+     "attempts": 1,
+     "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+    }
+   ],
+   "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+  },
   {
    "event_id": "us7000u76p",
    "title": "M 5.6 - 244 km N of Saipan, Northern Mariana Islands",
