@@ -1,6 +1,6 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-22T20:05:12Z",
+ "generated_utc": "2026-12-23T03:38:02Z",
  "events": [
   {
    "event_id": "us7000u7qu",
@@ -11,9 +11,9 @@
    "lon": -174.9995,
    "lat": 52.2169,
    "kind": "live",
-   "status": "no_map",
+   "status": "processing",
    "latest_ready_revision": null,
-   "current_revision": "sm_us_v2__m002__b6",
+   "current_revision": "sm_us_v3__m002__b6",
    "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u7qu",
    "revisions": [
     {
@@ -24,6 +24,14 @@
      "manifest": null,
      "attempts": 1,
      "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+    },
+    {
+     "revision_key": "sm_us_v3__m002__b6",
+     "shakemap_version": "3",
+     "status": "processing",
+     "published_utc": null,
+     "manifest": null,
+     "attempts": 1
     },
     {
      "revision_key": "sm_us_v2__m002__b6",
@@ -43,8 +51,7 @@
      "attempts": 1,
      "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
     }
-   ],
-   "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+   ]
   },
   {
    "event_id": "us7000u7ci",
