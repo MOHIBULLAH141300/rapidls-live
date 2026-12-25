@@ -367,7 +367,9 @@
      A check reaches the public page about 5 to 20 minutes after it ran (monitor every 10 min, publisher 5 min later, page
      re-read every 5 min), so up to 2 intervals + 5 minutes counts as normal ("ok"). Older: "late", with the words
      "Late: ... later than the usual N minutes". Older than max(3 intervals, 30 min): "stale", the same words plus the
-     warning notice that the worker may be off or offline (the stale threshold is unchanged; deploy/pages_config.json). */
+     warning notice that the worker may be off or offline (the stale threshold is unchanged; deploy/pages_config.json).
+     v16 (25 Dec 2026, S6): a check that makes a map can take more than an hour. While the published status says that a check is
+     running and that status is itself not older than the stale threshold: "running", with the words since when. */
   function statusModel(st, now) {
     var interval = num(st.monitor_interval_minutes) && st.monitor_interval_minutes > 0 ? st.monitor_interval_minutes : CFG.defaultInterval;
     var last = parseTime(st.last_successful_check_utc);
@@ -375,9 +377,16 @@
     var age = last === null ? null : now - last;
     var level = last === null ? 'none' : (age > staleMin * 60000 ? 'stale' : (age > lateMin * 60000 ? 'late' : 'ok'));
     var failed = st.state === 'error';
+    var made = parseTime(st.generated_utc), started = parseTime(st.last_check_started_utc);
+    if ((level === 'late' || level === 'stale') && st.check_running === true && started !== null && made !== null && now - made <= staleMin * 60000) level = 'running';
     return {
       interval: interval, last: last, level: level, failed: failed, lateMin: lateMin, staleMin: staleMin,
-      dot: last === null ? 'err' : (level !== 'ok' || failed ? 'stale' : 'ok'),
+      dot: last === null ? 'err' : ((level !== 'ok' && level !== 'running') || failed ? 'stale' : 'ok'),
+      /* v16 (A4.4): while a check is running, last_check_started_utc is the start of that check, not of the one that failed */
+      failedText: !failed ? null : (st.check_running === true ? 'The last finished check did not succeed.'
+        : 'The most recent check' + (started !== null ? ' (started ' + fmtUTC(started) + ')' : '') + ' did not succeed.'),
+      runText: level === 'running'
+        ? 'A check is running now; it started ' + ago(started, now) + '. Making the map of a large earthquake can take more than an hour.' : null,
       lateText: level === 'late' || level === 'stale'
         ? 'Late: the last successful check for new earthquakes was ' + ago(last, now) + ', later than the usual ' + interval + ' minutes.' : null,
       usualText: 'The system checks about every ' + interval + ' minutes; each check reaches this page a few minutes later.'
@@ -400,11 +409,8 @@
     if (M.lateText) add(p, [el('strong', { class: 'late', text: M.lateText.replace(/\.$/, '') }), ' (', timeEl(last), '). ']);
     else if (last !== null) add(p, ['Last successful check for new earthquakes: ', el('strong', null, timeEl(last)), ' (' + ago(last) + '). ']);
     else add(p, 'No successful check for new earthquakes has been recorded yet. ');
-    if (M.failed) {
-      var started = parseTime(st.last_check_started_utc);
-      add(p, 'The most recent check' + (started !== null ? ' (started ' + fmtUTC(started) + ')' : '') + ' did not succeed. ');
-    }
-    if (!M.lateText) add(p, M.usualText + ' ');
+    if (M.failed) add(p, M.failedText + ' ');
+    if (!M.lateText) add(p, (M.runText || M.usualText) + ' ');
     add(p, 'Worker: ' + (st.worker_host ? str(st.worker_host, 200) : 'not stated') + '.');
     if (st.fixture === true) add(p, ' (Test data.)');
     if (stale && last !== null) {
