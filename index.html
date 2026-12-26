@@ -18,6 +18,7 @@
   <div class="wrap">
     <h1>RapidLS earthquake landslide maps</h1>
     <p class="lede">Automatic maps of the <strong>relative likelihood</strong> of earthquake-triggered landslides (not calibrated probabilities), made from USGS ShakeMaps by a frozen model. Not a warning service.</p>
+    <p class="lede">Earthquakes only: landslides triggered by heavy rain are not mapped. <a href="#rainfall">Rainfall: what was tested and found</a></p>
   </div>
 </header>
 
@@ -49,6 +50,19 @@
       </div>
     </section>
   </div>
+
+  <section id="rainfall" class="about card" aria-labelledby="rainfall-h" tabindex="-1">
+    <h2 id="rainfall-h">Rainfall</h2>
+    <p><strong>The maps on this page are for earthquakes only.</strong> Heavy rain also triggers landslides, but no map here shows them. The live model knows how much rain a place gets in an average year. It does not use the rain of any single storm, before or after the earthquake.</p>
+    <h3>What was tested</h3>
+    <p>Before storm rain could be added to the system, a test checked whether it helps. One statistical model ranked places by terrain, rock type, vegetation and average yearly rain. A second model also used the rain of the storm and of the 30 days before it (CHIRPS v3.0 daily rainfall, in cells about 5&nbsp;km wide). Both rankings were compared with the landslides mapped after 11 past storms in 10 places. Each storm was scored by models that had not been fitted on it.</p>
+    <h3>What was found</h3>
+    <p><strong>Adding storm rain showed no gain.</strong> The ranking score (AUC: 0.5 is chance, 1 is perfect) changed by a median of &minus;0.0005, with a 95% interval from &minus;0.0055 to +0.0044. For this reason no storm-rain map was added here.</p>
+    <p>This does not mean that rain is unimportant. The rainfall cells are much wider than a hillside, and for one storm used to build the models (Blumenau, Brazil, 2008) the data show almost no rain. Only three of the 11 storms were kept back for a final test, too few for a conclusion of their own. The terrain model also did not work everywhere: for the 2024 storm in Rio Grande do Sul, Brazil, slope alone ranked places better.</p>
+    <h3>Rain after an earthquake</h3>
+    <p>Slopes weakened by shaking can fail later in heavy rain. A separate test asked whether the after map also helps to find those later landslides. Only five earthquake sites could be used, too few for a conclusion, so the maps should not be used for that purpose.</p>
+    <p class="muted small">Both tests looked back at past events. Nothing here is a rain forecast or a landslide warning; follow your local weather and hazard services.</p>
+  </section>
 
   <section id="about" class="about card" aria-labelledby="about-h">
     <h2 id="about-h">About these maps</h2>
