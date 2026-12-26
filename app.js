@@ -620,12 +620,20 @@
     }
   }
 
+  /* 26 Dec 2026: which entry the closed revision menu shows: the revision on the page. Without any ready revision (current is null)
+     every entry is disabled and the browser selects none, so the menu was empty (us7000u8jv); it then shows the newest revision,
+     the same one that the facts above describe */
+  function menuIndex(revs, current) {
+    if (!current) return revs.length ? 0 : -1;
+    for (var i = 0; i < revs.length; i++) if (revs[i].revision_key === current.revision_key) return i;
+    return -1;
+  }
   function revisionPicker(ev, revs, current) {
-    var sel = el('select', { id: 'rev-select', 'aria-describedby': 'rev-note' });
+    var sel = el('select', { id: 'rev-select', 'aria-describedby': 'rev-note' }), shown = menuIndex(revs, current);
     revs.forEach(function (r, i) {
       var o = el('option', { value: r.revision_key, text: revOptionText(r, i === 0) });
       if (r.status !== 'ready') o.disabled = true;
-      if (current && r.revision_key === current.revision_key) o.selected = true;
+      if (i === shown) o.selected = true;
       sel.appendChild(o);
     });
     sel.addEventListener('change', function () {
@@ -1344,7 +1352,7 @@
   /* deploy/site_unit_test.js loads this file in Node to test the helpers below; in a browser `module` does not exist and nothing
      is exported */
   if (typeof module === 'object' && module && module.exports) {
-    module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel,
+    module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel, menuIndex: menuIndex,
                        mapAlt: mapAlt, zoomScroll: zoomScroll, ago: ago };
   }
   if (typeof document === 'undefined') return;
