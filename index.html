@@ -5,24 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Automatic earthquake landslide maps (relative likelihood, not calibrated) and bulletins from the RapidLS model m002. Read-only.">
+<meta name="description" content="Automatic earthquake landslide maps (relative likelihood, not calibrated) and bulletins from the RapidLS model m002, and maps of places with unusually heavy rain. Read-only.">
 <meta name="color-scheme" content="light dark">
-<title>RapidLS: earthquake landslide maps</title>
+<title>RapidLS: landslide maps for earthquakes and heavy rain</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="rain.css">
 <script src="app.js" defer></script>
+<script src="rain.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#event">Skip to the earthquake shown</a>
 <header class="site-header">
   <div class="wrap">
-    <h1>RapidLS earthquake landslide maps</h1>
-    <p class="lede">Automatic maps of the <strong>relative likelihood</strong> of earthquake-triggered landslides (not calibrated probabilities), made from USGS ShakeMaps by a frozen model. Not a warning service.</p>
-    <p class="lede">Earthquakes only: landslides triggered by heavy rain are not mapped. <a href="#rainfall">Rainfall: what was tested and found</a></p>
+    <h1>RapidLS landslide maps: earthquakes and heavy rain</h1>
+    <p class="lede"><strong>Earthquakes:</strong> automatic maps of the <strong>relative likelihood</strong> of earthquake-triggered landslides (not calibrated probabilities), made from USGS ShakeMaps by a frozen model. Not a warning service.</p>
+    <p class="lede"><strong>Heavy rain:</strong> hilly places where a satellite and a weather model both show unusually heavy rain or snow, most of them with a terrain map and a rain map. Not a report of landslides and not a warning.</p>
   </div>
 </header>
 
 <main class="wrap" id="main">
+  <nav class="jump" aria-label="Parts of this page"><a href="#event">Earthquakes</a><a href="#rain">Heavy rain<span id="nav-rain-count"></span></a></nav>
   <section id="system" class="system" aria-labelledby="system-h">
     <h2 id="system-h" class="vh">System status</h2>
     <p id="system-line" class="system-line">Checking when the system last looked for earthquakes&hellip;</p>
@@ -51,13 +54,42 @@
     </section>
   </div>
 
+  <section id="rain" class="rain" aria-labelledby="rain-h" tabindex="-1">
+    <h2 id="rain-h">Heavy rain or snow</h2>
+    <p id="rain-line" class="system-line">Checking the newest rain data&hellip;</p>
+    <div class="notice">
+      <p><strong>These entries show unusually heavy rain or snow over hilly land, found by a satellite and by a weather model. They are not reports of landslides, not a warning and not a forecast.</strong> A place that is not listed is not therefore safe. When we tested an earlier, looser version of this rule on 492 past landslide events, it found only 40 of them (8 in 100).</p>
+    </div>
+    <div id="rain-notes" aria-live="polite"></div>
+    <div class="layout">
+      <div class="event"><div id="rain-body" class="card"><p class="muted">Loading the newest storms&hellip;</p></div></div>
+      <div class="history">
+        <h3>Storms, newest first</h3>
+        <p id="rain-span" class="muted small"></p>
+        <div id="rain-list"><p class="muted">The list appears when the data has loaded.</p></div>
+      </div>
+    </div>
+    <div class="about card">
+      <h3>How this part works</h3>
+      <ul>
+        <li><strong>What is read:</strong> the daily satellite estimate of rain and snow of the U.S. National Oceanic and Atmospheric Administration (NOAA CMORPH), in cells about 28&nbsp;km wide, between 59&deg; north and 60&deg; south; and the live weather model of the European Centre for Medium-Range Weather Forecasts (ECMWF IFS).</li>
+        <li><strong>What is listed:</strong> hilly places where by satellite at least 150&nbsp;mm of water fell in 3 days as rain or snow, and at least 2.4 times the largest 3-day amount of an average year there. The weather model must show more than the largest 3-day amount of an average year there too. Such an amount comes about every second or third year; it is unusual, not extreme. Storms that only the satellite shows are counted, not listed: in our tests most of them were not confirmed.</li>
+        <li><strong>The amounts:</strong> they come from the satellite, and it often shows far too much. Where we could compare, it gave 1.1 to 3.5 times as much as the wettest rain gauge nearby at the storms that both sources show, and 2.0 to 12.6 times as much at the storms that only the satellite shows. This also makes its comparison with an average year too high; the one of the weather model is nearer to the gauges.</li>
+        <li><strong>What is mapped:</strong> an area of 1 by 1 degree (about 110&nbsp;km from north to south) around the strongest part of the storm when the map was made. The terrain map ranks the land inside this area only. It is a different model from the earthquake model. Straight borders in it can come from the map of rock types, not from the land itself. Storms with much snow are mapped too; the entry gives the share of snow by the weather model.</li>
+        <li><strong>What is missed:</strong> cloudbursts smaller than a cell, rain that the satellite underestimates (often in mountains), landslides after weeks of ordinary rain, and a few places without a usable rain record (among them parts of the Pamir, the Hindu Kush, the Peruvian Andes and south-east Alaska).</li>
+      </ul>
+      <p id="rain-test" hidden></p>
+      <p class="muted small">Sources of this part: rain from the NOAA Climate Prediction Center (CMORPH V1.0). Terrain: produced using Copernicus WorldDEM-30 &copy; DLR e.V. 2010-2014 and &copy; Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Plants: MODIS MOD13Q1 v6.1 (NASA LP DAAC). Coast: Natural Earth. Weather model: ECMWF IFS open data; usual yearly rain of the model: ERA5, Copernicus Climate Change Service; both read through Open-Meteo (<a href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>), changed by us into 3-day sums and yearly maxima. Rain gauges of the test: NOAA GHCN-Daily. Land cover, yearly rain, rock and place names: as listed at the end of the page.</p>
+    </div>
+  </section>
+
   <section id="rainfall" class="about card" aria-labelledby="rainfall-h" tabindex="-1">
-    <h2 id="rainfall-h">Rainfall</h2>
-    <p><strong>The maps on this page are for earthquakes only.</strong> Heavy rain also triggers landslides, but no map here shows them. The live model knows how much rain a place gets in an average year. It does not use the rain of any single storm, before or after the earthquake.</p>
+    <h2 id="rainfall-h">Rainfall: what was tested</h2>
+    <p><strong>The earthquake maps and the heavy-rain entries are separate.</strong> The earthquake model knows how much rain a place gets in an average year. It does not use the rain of any single storm, before or after the earthquake. No map here shows where heavy rain has caused landslides.</p>
     <h3>What was tested</h3>
     <p>Before storm rain could be added to the system, a test checked whether it helps. One statistical model ranked places by terrain, rock type, vegetation and average yearly rain. A second model also used the rain of the storm and of the 30 days before it (CHIRPS v3.0 daily rainfall, in cells about 5&nbsp;km wide). Both rankings were compared with the landslides mapped after 11 past storms in 10 places. Each storm was scored by models that had not been fitted on it.</p>
     <h3>What was found</h3>
-    <p><strong>Adding storm rain showed no gain.</strong> The ranking score (AUC: 0.5 is chance, 1 is perfect) changed by a median of &minus;0.0005, with a 95% interval from &minus;0.0055 to +0.0044. For this reason no storm-rain map was added here.</p>
+    <p><strong>Adding storm rain showed no gain.</strong> The ranking score (AUC: 0.5 is chance, 1 is perfect) changed by a median of &minus;0.0005, with a 95% interval from &minus;0.0055 to +0.0044. For this reason the terrain map and the storm rain map of a heavy-rain entry are shown side by side and are not combined.</p>
     <p>This does not mean that rain is unimportant. The rainfall cells are much wider than a hillside, and for one storm used to build the models (Blumenau, Brazil, 2008) the data show almost no rain. Only three of the 11 storms were kept back for a final test, too few for a conclusion of their own. The terrain model also did not work everywhere: for the 2024 storm in Rio Grande do Sul, Brazil, slope alone ranked places better.</p>
     <h3>Rain after an earthquake</h3>
     <p>Slopes weakened by shaking can fail later in heavy rain. A separate test asked whether the after map also helps to find those later landslides. Only five earthquake sites could be used, too few for a conclusion, so the maps should not be used for that purpose.</p>

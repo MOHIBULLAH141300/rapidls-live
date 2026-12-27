@@ -1,0 +1,93 @@
+{
+ "schema": "rapidls-rain/2",
+ "checked_from": "2026-12-15",
+ "checked_to": "2026-12-24",
+ "not_checked_days": [],
+ "cells_without_value": 0.0,
+ "generated_utc": "2026-12-27T06:38:50Z",
+ "state": "ok",
+ "newest_rain_day": "2026-12-24",
+ "window": [
+  "2026-12-15",
+  "2026-12-24"
+ ],
+ "missing_days": [],
+ "not_read_days": [],
+ "unknown_days": [],
+ "stale_after_days": 5,
+ "rule": {
+  "min_3day_mm": 150.0,
+  "times_usual_yearly_maximum": 2.4,
+  "years": "1998-2022",
+  "second_source": "ECMWF IFS against ERA5"
+ },
+ "satellite_only": {
+  "not_confirmed": 3,
+  "being_checked": 0,
+  "no_answer": 0,
+  "waiting_since": null
+ },
+ "test": {
+  "kind": "gauges",
+  "result": "passed",
+  "with_gauges": 20,
+  "known": 10,
+  "confirmed": 10,
+  "alone": 10,
+  "alone_confirmed": 1,
+  "chance": 0.04,
+  "spells": 4,
+  "in_usa": 10,
+  "mostly_snow": 3,
+  "snow_not_known": 2
+ },
+ "storms": [
+  {
+   "id": "20261219_N46.2_E013.5",
+   "place": "around Udine (46.2 N, 13.5 E)",
+   "country": "IT",
+   "lat": 46.125,
+   "lon": 13.375,
+   "first_day": "2026-12-19",
+   "last_day": "2026-12-20",
+   "maybe_earlier": false,
+   "going_on": false,
+   "max_3day_mm": 329.3,
+   "times_usual": 3.3,
+   "model_times_usual": 1.6,
+   "model_place": null,
+   "snow_share": 0.017,
+   "cells": 11,
+   "status": "mapped",
+   "reason": null,
+   "maps": {
+    "terrain": {
+     "path": "maps/20261219_N46.2_E013.5/terrain_web.png",
+     "sha256": "66d845ce80d3e521c7c621f29c63d54b7c0b68389cf67ee484ba6594523e5b8d",
+     "bytes": 2377805
+    },
+    "terrain_large": {
+     "path": "maps/20261219_N46.2_E013.5/terrain.png",
+     "sha256": "e5875f5696469234550ff4411ee9666f286ac0c8b2d136bc5de7248a340f05f0",
+     "bytes": 5911735
+    },
+    "rain": {
+     "path": "maps/20261219_N46.2_E013.5/rain.png",
+     "sha256": "7d365a1710e354d8a5f3e71b3731eeffc2fbdcd2e63b63895d1cdb1d25fe8a55",
+     "bytes": 82725
+    }
+   },
+   "no_terrain_map_reason": null,
+   "rain_days": [
+    "2026-12-17",
+    "2026-12-20"
+   ],
+   "rain_missing_days": [],
+   "largest_total_in_area_mm": 331.4,
+   "caution": false,
+   "outside_share": 0.013,
+   "strongest_outside_km": null,
+   "largest_outside_km": null
+  }
+ ]
+}
