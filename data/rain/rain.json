@@ -1,15 +1,15 @@
 {
  "schema": "rapidls-rain/2",
  "checked_from": "2026-12-15",
- "checked_to": "2026-12-24",
+ "checked_to": "2026-12-25",
  "not_checked_days": [],
  "cells_without_value": 0.0,
- "generated_utc": "2026-12-27T06:38:50Z",
+ "generated_utc": "2026-12-27T15:41:01Z",
  "state": "ok",
- "newest_rain_day": "2026-12-24",
+ "newest_rain_day": "2026-12-25",
  "window": [
-  "2026-12-15",
-  "2026-12-24"
+  "2026-12-16",
+  "2026-12-25"
  ],
  "missing_days": [],
  "not_read_days": [],
@@ -22,7 +22,7 @@
   "second_source": "ECMWF IFS against ERA5"
  },
  "satellite_only": {
-  "not_confirmed": 3,
+  "not_confirmed": 5,
   "being_checked": 0,
   "no_answer": 0,
   "waiting_since": null
