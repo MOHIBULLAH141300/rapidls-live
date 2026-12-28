@@ -1,15 +1,15 @@
 {
  "schema": "rapidls-rain/2",
  "checked_from": "2026-12-15",
- "checked_to": "2026-12-25",
+ "checked_to": "2026-12-26",
  "not_checked_days": [],
  "cells_without_value": 0.0,
- "generated_utc": "2026-12-27T15:41:01Z",
+ "generated_utc": "2026-12-28T15:41:07Z",
  "state": "ok",
- "newest_rain_day": "2026-12-25",
+ "newest_rain_day": "2026-12-26",
  "window": [
-  "2026-12-16",
-  "2026-12-25"
+  "2026-12-17",
+  "2026-12-26"
  ],
  "missing_days": [],
  "not_read_days": [],
