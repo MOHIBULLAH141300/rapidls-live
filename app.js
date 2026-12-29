@@ -815,7 +815,7 @@
     content.appendChild(bulletins(man, base, ev, rev));
     var files = otherDownloads(man, base, ev, rev);
     if (files) content.appendChild(files);
-    var kf = keyFigures(s, lvl);
+    var kf = keyFigures(s, lvl, rev);
     if (kf) content.appendChild(kf);
     if (Array.isArray(man.notes) && man.notes.length) {
       var ul = el('ul', { class: 'summary-list' });
@@ -850,11 +850,15 @@
     return el('div', { class: 'notice notice-warn gaps' }, [el('p', null, el('strong', { text: 'Missing data for this map' })), ul]);
   }
 
-  function keyFigures(s, lvl) {
+  function oldBulletin(rev) {          // b1 to b6: with a landslide total and "the only test"; a key that cannot be read counts as old
+    var m = /__b(\d+)$/.exec(rev && rev.revision_key || '');
+    return !m || +m[1] < 7;
+  }
+  function keyFigures(s, lvl, rev) {
     var items = [];
     if (num(s.area_mmi5_km2)) items.push('Land with shaking intensity MMI 5 or more: ' + fmtArea(s.area_mmi5_km2) + ' km².');
-    // 29 Dec 2026 (v21 review): the estimated landslide area and its range are not shown any more (v10: 22.5 times the mapped area in the median of 27 earthquakes)
-    items.push('How much land slid: not known. This method cannot tell. On 27 past earthquakes its totals were always higher than the landslide area that had been mapped, more than 20 times in the middle case.');
+    // 29 Dec 2026 (v21 review): the estimated landslide area and its range are not shown any more (v10, test27)
+    items.push('How much land slid: not known. This method cannot tell. On 27 past earthquakes its totals were higher than the area of the mapped landslides every time, about 20 times in the middle case (both counted as 90 m cells at least half landslide; large parts of the totals were approximated).');
     if (lvl && lvl !== 'warning' && lvl !== 'not reliable') {      // a warning is already shown above the maps
       items.push('Applicability check: ' + (lvl === 'within' ? 'within the conditions of the training earthquakes' : str(lvl, 40)) + '. Not a measure of the map’s skill.');
     }
@@ -862,7 +866,7 @@
     var ul = el('ul', { class: 'summary-list' });
     items.forEach(function (t) { ul.appendChild(el('li', { text: t })); });
     return el('section', { 'aria-labelledby': 'kf-h' }, [el('h4', { id: 'kf-h', text: 'Key figures (model estimates)' }), ul,
-      el('p', { class: 'muted small', text: 'The bulletin explains the figures and their limits; see also the corrections above the bulletins.' })]);
+      el('p', { class: 'muted small', text: 'The bulletin explains the figures and their limits.' + (oldBulletin(rev) ? ' See also the corrections above the bulletins.' : '') })]);
   }
 
   /* ---------------------------------------------------------------- map viewer (tabs) */
@@ -1247,11 +1251,13 @@
   /* ---------------------------------------------------------------- bulletins */
   function bulletins(man, base, ev, rev) {
     var sec = el('section', { 'aria-labelledby': 'bul-h' }, el('h4', { id: 'bul-h', text: 'Bulletins' }));
-    /* 29 Dec 2026 (v21 review): both statements stand in every bulletin published so far (b4 to b6, English and Chinese). Take a part
-       out of this note only when no published bulletin contains it any more */
-    sec.appendChild(el('div', { class: 'notice notice-warn' }, [el('p', null, el('strong', { text: 'Two corrections to the bulletins, English and Chinese (29 December 2026)' })), el('ul', { class: 'summary-list' }, [
-      el('li', { text: 'Do not use the “Estimated total landslide area” or its range. On 27 past earthquakes such totals were always higher than the landslide area that had been mapped, more than 20 times in the middle case. How complete that mapping is, is not known.' }),
-      el('li', { text: 'A bulletin calls the test on 27 earthquakes the only test on earthquakes that played no part in the model’s development. A later test used 13 more. The median ranking score there (AUC: 0.5 is chance, 1 is perfect) was 0.73 for the model and 0.74 for slope alone.' })])]));
+    /* 29 Dec 2026 (v21 review): both statements stand in the bulletins b4 to b6 (English and Chinese); corrected from b7 on (v22) */
+    if (oldBulletin(rev)) sec.appendChild(el('div', { class: 'notice notice-warn' }, [el('p', null, el('strong', { text: 'Two corrections to the bulletins, English and Chinese (29 December 2026)' })), el('ul', { class: 'summary-list' }, [
+      el('li', { text: 'Do not use the “Estimated total landslide area” or its range. On 27 past earthquakes such totals were higher than the area of the mapped landslides every time, about 20 times in the middle case. Both were counted as 90 m cells at least half landslide, and large parts of the totals were approximated. How complete the mapping is, is not known.' }),
+      el('li', { text: 'A bulletin calls the test on 27 earthquakes the only test on earthquakes that played no part in the model’s development. A later test used 13 more. The median ranking score there (AUC: 0.5 is chance, 1 is perfect) was 0.73 for the model and 0.74 for slope alone. On the 27, both had 0.77.' })])]));
+    else if (/__b7$/.test(rev.revision_key) && ((ev && ev.revisions) || []).some(function (r) { return r && r.revision_key !== rev.revision_key && oldBulletin(r) && String(r.revision_key).replace(/__b\d+$/, '') === rev.revision_key.replace(/__b\d+$/, ''); })) {
+      sec.appendChild(el('p', { class: 'muted small', text: 'Corrected bulletin: it replaces an earlier one for the same ShakeMap. Only the text was changed (no total landslide area any more; a later test and a comparison with slope alone are named); maps, classes and lists are the same.' }));
+    }
     var ul = el('ul', { class: 'downloads' });
     [
       { pdf: 'bulletin_en_pdf', md: 'bulletin_en_md', title: ['Bulletin in English'], lang: 'en' },
@@ -1385,7 +1391,7 @@
      is exported */
   if (typeof module === 'object' && module && module.exports) {
     module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel, menuIndex: menuIndex,
-                       mapAlt: mapAlt, levelOf: levelOf, zoomScroll: zoomScroll, ago: ago };
+                       mapAlt: mapAlt, levelOf: levelOf, oldBulletin: oldBulletin, zoomScroll: zoomScroll, ago: ago };
   }
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

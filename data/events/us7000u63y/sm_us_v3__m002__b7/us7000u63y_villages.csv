@@ -1,0 +1,8 @@
+# Villages and other populated places (GeoNames feature class P, all sizes; codes PPLH, PPLQ, PPLW, PPLCH of historical, abandoned or destroyed places excluded, A3.1): 90th percentile of the after-map relative likelihood over the map's land cells (MMI >= 5) within 1 km
+# Applicability check (share of the shaken land outside the training range; not validated for version-2 models; not a measure of skill): 100.0 % of the shaken land is outside the training range in at least one input (level: NOT RELIABLE, mostly outside the training conditions)
+# Values: relative likelihood, not shown to be calibrated; read as a ranking
+# Source: GeoNames (CC BY 4.0), class-P table geonames_P.csv.gz, SHA-256 1283e1f7bf77ae0a5065853c6b383fcfb5f5a03f92cc4311b5c8ec07b863bffb
+# Counts: {"excluded_not_current_in_box": 1, "excluded_not_current_inside_map_grid": 1, "listed": 0, "places_in_box": 5, "places_inside_map_grid": 4, "without_map_cell_within_radius": 4}
+# Note added on publication: population 0 means "not recorded in GeoNames".
+# Note added on publication: the columns max_probability and mean_probability hold the model's relative-likelihood score (not a calibrated probability); the column names are kept unchanged for compatibility.
+rank,geonameid,name,asciiname,country,lat,lon,population,fcode,value_p90,n_cells,max_probability,mean_probability
