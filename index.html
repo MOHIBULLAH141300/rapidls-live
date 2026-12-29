@@ -58,7 +58,7 @@
     <h2 id="rain-h">Heavy rain or snow</h2>
     <p id="rain-line" class="system-line">Checking the newest rain data&hellip;</p>
     <div class="notice">
-      <p><strong>These entries show unusually heavy rain or snow over hilly land, found by a satellite and by a weather model. They are not reports of landslides, not a warning and not a forecast.</strong> A place that is not listed is not therefore safe. When we tested an earlier, looser version of this rule on 492 past landslide events, it found only 40 of them (8 in 100).</p>
+      <p><strong>These entries show unusually heavy rain or snow over hilly land, found by a satellite and by a weather model. They are not reports of landslides, not a warning and not a forecast.</strong> A place that is not listed is not therefore safe. We counted how many of 492 past landslide events the satellite limit used here would have found, with the final version of the satellite data: it found only 9 of them (about 2 in 100). This page has to use the early version of the data, which differs clearly in heavy rain, so the share found here is not known. The weather model must agree too, which can only lower it. An earlier, looser limit found 40 in the same data (8 in 100).</p>
     </div>
     <div id="rain-notes" aria-live="polite"></div>
     <div class="layout">
@@ -104,7 +104,7 @@
       <li><strong>Before map (baseline):</strong> the same model with the same weak reference shaking everywhere, so it shows what terrain, rock, land cover and climate alone say. It is not a map of rain-triggered landslides.</li>
       <li><strong>Change map:</strong> how many times the shaking raised the model's odds (after compared with before).</li>
     </ul>
-    <p>A value is a <strong>relative likelihood that a 90&nbsp;m cell is mostly landslide (not calibrated)</strong>. Read the maps as a ranking of places, not as the chance that a landslide happened.</p>
+    <p>A value is a <strong>relative likelihood that a 90&nbsp;m cell is mostly landslide (not calibrated)</strong>. Read the maps as a ranking of places, not as the chance that a landslide happened. <strong>Low, dark grey or &ldquo;No map&rdquo; does not mean safe:</strong> dark grey places were not calculated, and an earthquake without a map can still cause landslides.</p>
     <p>The model has been tested only retrospectively, on past earthquakes; the "How good is this model" section of each bulletin gives the results and limits. This is <strong>not a warning service</strong> and gives <strong>no forecast of when</strong> landslides happen. Aftershocks, later rain and landslide runout are not included. The maps must not replace field or satellite assessment.</p>
     <p>Which earthquakes: magnitude <span id="about-minmag">5.5</span> or larger with a USGS ShakeMap. The system checks for new earthquakes and ShakeMap revisions every <span id="about-interval">10</span> minutes, and makes maps only where the model applies (for example, shaking of intensity V or more on land). When USGS revises a ShakeMap within 30 days of the earthquake, the maps are made again; earlier revisions stay available. Historical demonstrations are past earthquakes replayed through the same automatic chain to show its output; they are marked as such.</p>
     <p>Visitors never start any processing: this page only reads files that the automatic system has already published.</p>

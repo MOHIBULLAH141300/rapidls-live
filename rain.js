@@ -71,6 +71,11 @@
     if (b !== null) s.push('The largest amount given above ' + (a !== null ? 'also ' : '') + 'lies outside the mapped area, about ' + b + ' km from its middle.');
     return s.length ? s.join(' ') : null;
   }
+  /* 29 Dec 2026 (v21 review): entries that measurements have shown to be wrong. Bovec and Vogel: satellite 22 and 23 mm (17 to 20 Dec); 406 and 470 mm measured (ARSO, reported by 24ur.com on 21 Dec 2026) */
+  var CHECKED = { '20261219_N46.2_E013.5': { head: 'The satellite missed most of the rain or snow in part of this area. ',
+    text: 'At Bovec, in the mountains of Slovenia, the storm rain map shows less than 25 mm. The Slovenian weather service measured 406 mm there, and 470 mm at Vogel nearby, from the evening of 17 December to the end of 20 December',
+    url: 'https://www.24ur.com/novice/slovenija/do-tri-metre-snega-razkrita-cerkev-drevo-na-avtomobilu-nasteli-70-dogodkov.html', link: 'news report, in Slovenian' } };
+  function checkedNote(e) { return e && Object.prototype.hasOwnProperty.call(CHECKED, e.id) ? CHECKED[e.id] : null; }
   function compared(e) {
     var s = []; if (num(e.model_times_usual)) s.push(e.model_times_usual.toFixed(1) + ' times by the weather model'); if (num(e.times_usual)) s.push(e.times_usual.toFixed(1) + ' times by satellite (often far too high)');
     return s.length ? s.join(', ') + ', against the largest 3-day amount of an average year there' : null;
@@ -94,7 +99,7 @@
     for (i = 0; i < L.length; i++) if (L[i].status === 'mapped') return L[i];
     return L[0] || null;
   }
-  var API = { fmtDay: fmtDay, fmtDays: fmtDays, safe: safe, freshness: freshness, gaps: gaps, badge: badge, testText: testText, others: others, span: span, noAnswer: noAnswer, snow: snow, snowNote: snowNote, title: title, modelPlace: modelPlace, outside: outside, compared: compared, storms: storms, pick: pick, placeOf: placeOf };
+  var API = { fmtDay: fmtDay, fmtDays: fmtDays, safe: safe, freshness: freshness, gaps: gaps, badge: badge, testText: testText, others: others, span: span, noAnswer: noAnswer, snow: snow, snowNote: snowNote, title: title, modelPlace: modelPlace, outside: outside, compared: compared, checkedNote: checkedNote, storms: storms, pick: pick, placeOf: placeOf };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   /* ---------------------------------------------------------------- page */
@@ -123,13 +128,15 @@
     fact(dl, 'Largest amount', num(e.max_3day_mm) ? 'about ' + Math.round(e.max_3day_mm) + ' mm in 3 days by satellite, in one cell about 28 km wide (often far too high, see below)' : null);
     fact(dl, 'Compared', compared(e)); fact(dl, 'Snow', snow(e));
     box.appendChild(dl);
+    var c = checkedNote(e);
+    if (c) box.appendChild(el('div', { 'class': 'notice notice-warn' }, el('p', null, [el('strong', { text: c.head }), c.text + ' (', el('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer', text: c.link }), ').'])));
     [modelPlace(e), outside(e), snowNote(e)].forEach(function (t) { if (t) box.appendChild(el('div', { 'class': 'notice notice-warn' }, el('p', { text: t }))); });
     if (e.caution) box.appendChild(el('div', { 'class': 'notice notice-warn' }, el('p', null, [el('strong', { text: 'Caution: ' }), 'most of this area is unlike the places the terrain model learned from, so its ranking is less certain here.'])));
     var pair = el('div', { 'class': 'rain-pair' }, [
       figure(e, 'terrain', 'terrain_large', 'Terrain map', 'Terrain map, ' + place + ': land ranked by how likely landslides are from terrain, rock, plants and yearly rain. The legend is in the picture.',
         'Where landslides are relatively more likely by terrain, rock, plants and yearly rain. The rain of this storm is not used in it.'),
       figure(e, 'rain', 'rain', 'Storm rain map', 'Storm rain map, ' + place + ': total rain by satellite. The legend is in the picture.',
-        'Total rain by satellite' + (Array.isArray(e.rain_days) ? ', ' + fmtDays(e.rain_days[0], e.rain_days[1]) : '') + '. The red square is the area of the terrain map.')]);
+        'Total rain by satellite' + (Array.isArray(e.rain_days) ? ', ' + fmtDays(e.rain_days[0], e.rain_days[1]) : '') + '. The red square is the area of the terrain map. “Below 25 mm” can also mean that the satellite missed the rain, above all in mountains.')]);
     if (e.no_terrain_map_reason) pair.insertBefore(el('p', { 'class': 'muted', text: 'No terrain map: ' + txt(e.no_terrain_map_reason, 200) + '.' }), pair.firstChild);
     if (e.status === 'mapped') { box.appendChild(pair); box.appendChild(el('p', { 'class': 'muted small', text: 'Read the two maps side by side. They are not combined: in our test, adding storm rain to the terrain model showed no gain.' + (num(e.outside_share) ? ' ' + Math.round(100 * e.outside_share) + '% of the mapped land has at least one value outside the range the model learned from.' : '') })); }
     else box.appendChild(el('p', { text: e.status === 'waiting' ? 'The maps of this storm have not been made yet. The strongest storms come first.' : 'There are no maps for this storm: ' + (e.reason ? txt(e.reason, 200) : 'the reason was not recorded') + '.' }));

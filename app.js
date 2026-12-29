@@ -21,7 +21,7 @@
     index: null, events: null, status: null, statusErr: null,
     view: { eventId: null, sig: null, rev: null, map: 'after' },
     notices: {}, noticeOrder: [], manifests: {}, texts: {}, token: 0, txtId: 0,
-    showAll: false, lastRefresh: 0, loadedAt: 0, noFocus: false, busy: false,
+    levels: {}, showAll: false, lastRefresh: 0, loadedAt: 0, noFocus: false, busy: false,
     keepPlace: null          // 9 Dec 2026 (phone fix L3): where the revision menu was on the screen when it was changed
   };
 
@@ -192,14 +192,43 @@
     if (ev.status !== 'ready' && NEWER[ev.status]) return ev.status;
     return null;
   }
-  function eventBadges(ev) {
+  /* 29 Dec 2026 (v21 review): a map whose applicability level is "not reliable" is not labelled "Maps ready". The level stands in the
+     manifest, not in the list file, so it is read from the manifest of the last ready revision */
+  function readyBadge(ev, lvl) {      // lvl: level of the revision on the screen, when it is known
+    return (typeof lvl === 'string' ? lvl : S.levels[ev.event_id]) === 'not reliable' ? el('span', { class: 'badge st-failed', text: 'Map not reliable' }) : statusBadge('ready');
+  }
+  function levelOf(man) {
+    var s = man && isObj(man.summary) ? man.summary : {};
+    return typeof s.applicability_level === 'string' ? s.applicability_level.toLowerCase().replace(/_/g, ' ') : '';
+  }
+  function paintHead(ev) {             // the label above the maps speaks of the revision on the screen
+    var t = document.querySelector('#event-body .ev-head .tags');
+    if (t) { clear(t); eventBadges(ev, S.view.lvl).forEach(function (b) { t.appendChild(b); }); }
+  }
+  function loadLevels() {
+    (S.events || []).forEach(function (ev) {
+      if (!idOK(ev.latest_ready_revision)) return;
+      var r = revisionsOf(ev).filter(function (x) { return x.revision_key === ev.latest_ready_revision; })[0];
+      getManifest(manifestURL(ev, r)).then(function (man) {
+        if (findEvent(ev.event_id) !== ev) return;      // the list was read again meanwhile
+        var l = levelOf(man), old = S.levels[ev.event_id];
+        S.levels[ev.event_id] = l;
+        if ((l === 'not reliable') === (old === 'not reliable')) return;
+        var a = Array.prototype.filter.call(document.querySelectorAll('.hist-item'), function (n) { return n.getAttribute('data-id') === ev.event_id; })[0];
+        var t = a && a.querySelector('.hist-tags');
+        if (t) { clear(t); eventBadges(ev).forEach(function (b) { t.appendChild(b); }); }
+        if (S.view.eventId === ev.event_id) paintHead(ev);
+      }, function () { /* the label stays as it is; the event view says that the maps could not be loaded */ });
+    });
+  }
+  function eventBadges(ev, lvl) {
     var out = [];
     var up = updateState(ev);
     if (up || (ev.status !== 'ready' && idOK(ev.latest_ready_revision))) {
-      out.push(statusBadge('ready'));
+      out.push(readyBadge(ev, lvl));
       var d = NEWER[up || ev.status];
       if (d) out.push(el('span', { class: 'badge ' + d[1], text: d[0] }));
-    } else out.push(statusBadge(ev.status));
+    } else out.push(ev.status === 'ready' ? readyBadge(ev, lvl) : statusBadge(ev.status));
     if (ev.kind === 'historical_demonstration') out.push(demoTag());
     return out;
   }
@@ -356,6 +385,7 @@
       el('h4', { text: 'Legend' }),
       el('p', { class: 'small', text: L.title }),
       ul,
+      el('p', { class: 'legend-note' }, [el('strong', { text: 'Dark grey: not calculated' }), ' (shaking below intensity V, water, or no land-cover data). Neither dark grey nor ' + (m.legend === 'change' ? '“little or no change”' : '“low”') + ' means safe.']),
       L.status ? el('p', { class: 'legend-note' }, [el('strong', { text: 'Status of the change map: ' }), L.status + '.']) : null,
       el('p', { class: 'legend-note', text: m.note }),
       el('p', { class: 'legend-note', text: 'On the map: blue lines are ShakeMap intensity (MMI) contours, the yellow star is the epicentre, white squares are towns and thin dark lines are main roads. The legend is also printed on the image.' })
@@ -606,11 +636,11 @@
       box.appendChild(haveReady
         ? notice('warn', 'The newest ShakeMap revision gave no map' + (why ? ' (' + why + ')' : '') + '.' + below)
         : notice('', ['No map: the model does not apply to this earthquake' + (why ? ' (' + why + ')' : '') +
-          ', for example because shaking stays below intensity V on land or the map extent is not supported.']));
+          ', for example because shaking stays below intensity V on land or the map extent is not supported. ', el('strong', { text: 'This does not mean that the slopes there are safe.' })]));
     } else if (st === 'failed') {
       box.appendChild(haveReady
         ? notice('warn', 'The newest ShakeMap revision could not be processed after repeated attempts.' + below)
-        : notice('err', 'No map: map production failed after repeated attempts' + (why ? ' (' + why + ')' : '') + '. The system may try again later.'));
+        : notice('err', 'No map: map production failed after repeated attempts' + (why ? ' (' + why + ')' : '') + '. The system may try again later. This says nothing about the danger there.'));
     } else if (st !== 'ready') {
       box.appendChild(notice('', 'Status of this earthquake: ' + str(st || 'not stated', 40) + '.'));
     }
@@ -644,7 +674,7 @@
     });
     var pub = current && current._p ? 'This revision was published ' + fmtUTC(current._p) + '. ' : '';
     return el('div', { class: 'rev' }, [el('label', { for: 'rev-select', text: 'ShakeMap revision' }), sel,
-      el('span', { class: 'muted small', id: 'rev-note', text: pub + revs.length + ' revisions; earlier ones stay available.' })]);
+      el('span', { class: 'muted small', id: 'rev-note', text: pub + revs.length + ' revisions' + (revs.some(function (r) { return r.status === 'ready'; }) ? '; earlier ones with maps stay available.' : ', none with maps.') })]);
   }
   /* 9 Dec 2026 (phone fix L3): after another revision was chosen, scroll so that the menu is where it was and give it focus back */
   function restorePlace() {
@@ -660,7 +690,7 @@
 
   function renderEvent(ev, reqRev) {
     var token = ++S.token;
-    S.view.eventId = ev.event_id; S.view.sig = ev._sig; S.view.rev = reqRev || null;
+    S.view.eventId = ev.event_id; S.view.sig = ev._sig; S.view.rev = reqRev || null; S.view.lvl = null;
     markCurrent();
     var title = str(ev.title || ev.event_id, 200);
     document.title = title + ' – RapidLS';
@@ -771,10 +801,11 @@
 
     var s = isObj(man.summary) ? man.summary : {};
     var lvl = typeof s.applicability_level === 'string' ? s.applicability_level.toLowerCase().replace(/_/g, ' ') : '';
+    S.view.lvl = lvl; paintHead(ev);
     if (lvl === 'warning' || lvl === 'not reliable') {
-      content.appendChild(notice('warn', [el('strong', { text: lvl === 'warning' ? 'Applicability warning: ' : 'Applicability: not reliable. ' }),
+      content.appendChild(notice('warn', [el('strong', { text: lvl === 'warning' ? 'Applicability warning: ' : 'Do not use this map for decisions. Applicability: not reliable. ' }),
         (lvl === 'warning' ? 'part of the shaken land is outside the conditions of the training earthquakes; read the map there with extra caution.'
-          : 'half or more of the shaken land is outside the conditions of the training earthquakes.') +
+          : 'Half or more of the shaken land is outside the conditions of the training earthquakes.') +
         ' This check looks at each input on its own and is not a measure of the map’s skill; the bulletin gives the details.']));
     }
     var gaps = dataGaps(man);
@@ -822,13 +853,8 @@
   function keyFigures(s, lvl) {
     var items = [];
     if (num(s.area_mmi5_km2)) items.push('Land with shaking intensity MMI 5 or more: ' + fmtArea(s.area_mmi5_km2) + ' km².');
-    if (num(s.predicted_landslide_area_km2)) {
-      var r = Array.isArray(s.range_km2) && num(s.range_km2[0]) && num(s.range_km2[1]) ? s.range_km2 : null;
-      items.push('Estimated area of landslide cells with this earthquake’s shaking: ' + fmtArea(s.predicted_landslide_area_km2) + ' km²' +
-        (r ? ' (range ' + fmtArea(r[0]) + ' to ' + fmtArea(r[1]) + ' km²; a guide from past tests, not a tested interval)' : '') + '.');
-    }
-    if (num(s.predicted_landslide_area_baseline_km2)) items.push('The same model with the weak reference shaking everywhere: ' + fmtArea(s.predicted_landslide_area_baseline_km2) + ' km².');
-    var nAreas = items.length;
+    // 29 Dec 2026 (v21 review): the estimated landslide area and its range are not shown any more (v10: 22.5 times the mapped area in the median of 27 earthquakes)
+    items.push('How much land slid: not known. This method cannot tell. On 27 past earthquakes its totals were always higher than the landslide area that had been mapped, more than 20 times in the middle case.');
     if (lvl && lvl !== 'warning' && lvl !== 'not reliable') {      // a warning is already shown above the maps
       items.push('Applicability check: ' + (lvl === 'within' ? 'within the conditions of the training earthquakes' : str(lvl, 40)) + '. Not a measure of the map’s skill.');
     }
@@ -836,7 +862,7 @@
     var ul = el('ul', { class: 'summary-list' });
     items.forEach(function (t) { ul.appendChild(el('li', { text: t })); });
     return el('section', { 'aria-labelledby': 'kf-h' }, [el('h4', { id: 'kf-h', text: 'Key figures (model estimates)' }), ul,
-      el('p', { class: 'muted small', text: (nAreas ? 'Areas are counted on land with shaking intensity MMI 5 or more. ' : '') + 'The bulletin explains each figure and its limits.' })]);
+      el('p', { class: 'muted small', text: 'The bulletin explains the figures and their limits; see also the corrections above the bulletins.' })]);
   }
 
   /* ---------------------------------------------------------------- map viewer (tabs) */
@@ -1221,6 +1247,11 @@
   /* ---------------------------------------------------------------- bulletins */
   function bulletins(man, base, ev, rev) {
     var sec = el('section', { 'aria-labelledby': 'bul-h' }, el('h4', { id: 'bul-h', text: 'Bulletins' }));
+    /* 29 Dec 2026 (v21 review): both statements stand in every bulletin published so far (b4 to b6, English and Chinese). Take a part
+       out of this note only when no published bulletin contains it any more */
+    sec.appendChild(el('div', { class: 'notice notice-warn' }, [el('p', null, el('strong', { text: 'Two corrections to the bulletins, English and Chinese (29 December 2026)' })), el('ul', { class: 'summary-list' }, [
+      el('li', { text: 'Do not use the “Estimated total landslide area” or its range. On 27 past earthquakes such totals were always higher than the landslide area that had been mapped, more than 20 times in the middle case. How complete that mapping is, is not known.' }),
+      el('li', { text: 'A bulletin calls the test on 27 earthquakes the only test on earthquakes that played no part in the model’s development. A later test used 13 more. The median ranking score there (AUC: 0.5 is chance, 1 is perfect) was 0.73 for the model and 0.74 for slope alone.' })])]));
     var ul = el('ul', { class: 'downloads' });
     [
       { pdf: 'bulletin_en_pdf', md: 'bulletin_en_md', title: ['Bulletin in English'], lang: 'en' },
@@ -1298,6 +1329,7 @@
       S.events = normEvents(idx);
       globalNotices();
       renderHistory();
+      loadLevels();
       if (!isRefresh || !S.view.eventId) { route(false); return; }
       var cur = findEvent(S.view.eventId), h = readHash();
       if (!cur) { route(false); return; }
@@ -1353,7 +1385,7 @@
      is exported */
   if (typeof module === 'object' && module && module.exports) {
     module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel, menuIndex: menuIndex,
-                       mapAlt: mapAlt, zoomScroll: zoomScroll, ago: ago };
+                       mapAlt: mapAlt, levelOf: levelOf, zoomScroll: zoomScroll, ago: ago };
   }
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
