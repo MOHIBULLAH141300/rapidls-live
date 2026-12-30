@@ -221,8 +221,65 @@
       }, function () { /* the label stays as it is; the event view says that the maps could not be loaded */ });
     });
   }
+  /* 29 Dec 2026 (v23): what USGS changed after the earthquake was listed here (index.json usgs_change): withdrawn, renamed,
+     no_shakemap, below_limit */
+  function changeOf(ev) { return ev && isObj(ev.usgs_change) && typeof ev.usgs_change.state === 'string' ? ev.usgs_change : {}; }
+  function isWithdrawn(ev) { return changeOf(ev).state === 'withdrawn'; }
+  function newEntry(ev, list) {        // the entry of the new number, when USGS renamed the earthquake and the new entry is on the page
+    var c = changeOf(ev);
+    if (c.state !== 'renamed' || !idOK(c.now_id)) return null;
+    return (list || []).filter(function (e) { return e.event_id === c.now_id && changeOf(e).state !== 'renamed'; })[0] || null;
+  }
+  function successor(ev, list) {       // the new entry, once it can take the place of the old one: it has maps, or the old one has none
+    var n = newEntry(ev, list);
+    return n && (idOK(n.latest_ready_revision) || !idOK(ev.latest_ready_revision)) ? n : null;
+  }
+  function oldEntry(ev, list) {        // the entry of the old number that still has the only maps of this earthquake
+    return idOK(ev.latest_ready_revision) ? null : (list || []).filter(function (e) { return idOK(e.latest_ready_revision) && newEntry(e, list) === ev; })[0] || null;
+  }
+  function firstEvent() {              // the newest earthquake that USGS has not withdrawn
+    var list = S.events || [];
+    return list.filter(function (e) { return !isWithdrawn(e); })[0] || list[0] || null;
+  }
+  function sayRenamed(old, ev) { setNotice('renamed', '', 'USGS now lists the earthquake ' + old + ' under the number ' + ev.event_id + ', which is shown here.'); }
+  function headFor(ev) {
+    // 8 Dec 2026 (main session): a demonstration is not headed "Latest earthquake" (independent check, minor point)
+    var demoEv = ev && ev.kind === 'historical_demonstration';
+    $('event-h').textContent = (S.view.asked && ev !== firstEvent())
+      ? (demoEv ? 'Selected example (historical demonstration)' : 'Selected earthquake')
+      : (demoEv ? 'Latest example (historical demonstration)' : 'Latest earthquake');
+  }
+  function movedKm(a, b) {             // distance between two epicentres in km; 0 when one is not known
+    if (![a.lat, a.lon, b.lat, b.lon].every(num)) return 0;
+    var r = Math.PI / 180, h = Math.pow(Math.sin((b.lat - a.lat) * r / 2), 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin((b.lon - a.lon) * r / 2), 2);
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function twoMags(a, b) { var d = a.toFixed(1) === b.toFixed(1) ? 2 : 1; return [a.toFixed(d), b.toFixed(d)]; }
+  function changeNotice(ev, hasMaps, mapShown) {
+    var c = changeOf(ev), t = fmtUTC(c.noticed_utc), when = t ? ' (noticed here ' + t + ')' : '', to = num(ev.magnitude) ? ev.magnitude : null, m;
+    if (c.state === 'withdrawn') {
+      return notice('err', [el('strong', { text: 'USGS has withdrawn this earthquake. ' }), 'It is no longer in the USGS catalogue' + when + '. The report may have been wrong or a duplicate. ' +
+        (hasMaps ? 'Do not use the maps and bulletins that were made for it. ' : ''),
+        hasMaps && !mapShown ? el('a', { href: hashFor(ev.event_id, ev.latest_ready_revision), text: 'Open the old maps all the same' }) : null]);
+    }
+    if (c.state === 'renamed') {
+      var u = idOK(c.now_id) ? usgsFromId(c.now_id) : null, n = newEntry(ev, S.all);
+      return notice('', ['USGS now lists this earthquake under another number: ', u ? el('a', { href: u, target: '_blank', rel: 'noopener', text: c.now_id }) : str(c.now_id, 40), '. New ShakeMaps are not followed under the old number' + when + '.',
+        !hasMaps || !n ? null : isWithdrawn(n) ? ' USGS has withdrawn that one too.' : ' The maps here were made under the old number; there are none under the new one yet.']);
+    }
+    if (c.state === 'no_shakemap') return notice('warn', 'USGS no longer offers a ShakeMap of this earthquake' + when + '.' + (hasMaps ? ' The maps here were made from an earlier one.' : ''));
+    if (c.state === 'below_limit' && to !== null) {
+      m = num(c.magnitude_when_listed) && c.magnitude_when_listed !== to ? twoMags(c.magnitude_when_listed, to) : null;
+      return notice('', (m ? 'USGS has changed the magnitude of this earthquake from ' + m[0] + ' to ' + m[1] : 'USGS gives this earthquake magnitude ' + to.toFixed(1)) + when +
+        '. New earthquakes are listed here from magnitude ' + (num(c.magnitude_limit) ? c.magnitude_limit.toFixed(1) : '5.5') + '; this one stays in the list.');
+    }
+    var o = c.state ? null : oldEntry(ev, S.all);
+    if (o) return notice('', ['USGS listed this earthquake as ' + o.event_id + ' before. ', el('a', { href: hashFor(o.event_id), text: 'Maps made under the old number' }), '.']);
+    return null;
+  }
   function eventBadges(ev, lvl) {
     var out = [];
+    if (isWithdrawn(ev)) return [el('span', { class: 'badge st-failed', text: 'Withdrawn by USGS' })];
     var up = updateState(ev);
     if (up || (ev.status !== 'ready' && idOK(ev.latest_ready_revision))) {
       out.push(readyBadge(ev, lvl));
@@ -262,21 +319,24 @@
     return null;
   }
   function revisionsOf(ev) {
-    var revs = [];
+    var revs = [], src = {};
     (Array.isArray(ev.revisions) ? ev.revisions : []).forEach(function (r, i) {
       if (!isObj(r) || !idOK(r.revision_key)) return;
-      var v = parseFloat(r.shakemap_version);
-      revs.push(Object.assign({}, r, { _v: isNaN(v) ? -Infinity : v, _p: parseTime(r.published_utc) || 0, _i: i }));
+      var s = /^sm_(.+?)_v/.exec(r.revision_key);
+      revs.push(Object.assign({}, r, { _src: s ? s[1] : '', _p: parseTime(r.published_utc) || 0, _i: i }));
+      src[s ? s[1] : ''] = true;
     });
-    revs.sort(function (a, b) { return (b._v - a._v) || (b._p - a._p) || (a._i - b._i); });
+    // 29 Dec 2026 (v23): the order of the list file is kept: the version that USGS prefers now, then the earlier ones. The version numbers
+    // of two ShakeMap sources are not one series, so they are not compared; the source is named when there is more than one
+    if (Object.keys(src).length < 2) revs.forEach(function (r) { r._src = ''; });
     var lr = ev.latest_ready_revision;
     if (idOK(lr) && !revs.some(function (r) { return r.revision_key === lr; })) {
-      revs.push({ revision_key: lr, status: 'ready', _v: -Infinity, _p: 0, _i: 9999 });
+      revs.push({ revision_key: lr, status: 'ready', _src: '', _p: 0, _i: 9999 });
     }
     return revs;
   }
   function revLabel(r) {
-    var base = r && r.shakemap_version !== undefined && r.shakemap_version !== null && r.shakemap_version !== '' ? 'version ' + str(r.shakemap_version, 12) : 'revision ' + str(r && r.revision_key, 60);
+    var base = r && r.shakemap_version !== undefined && r.shakemap_version !== null && r.shakemap_version !== '' ? 'version ' + str(r.shakemap_version, 12) + (r._src ? ' (' + str(r._src, 12) + ')' : '') : 'revision ' + str(r && r.revision_key, 60);
     // 8 Dec 2026: two revisions can share a ShakeMap version and differ only in the bulletin version (b4, b5); name it
     var b = r && typeof r.revision_key === 'string' ? /__(b\d{1,3})$/.exec(r.revision_key) : null;
     return b && base.indexOf('version ') === 0 ? base + ', bulletin ' + b[1] : base;
@@ -489,12 +549,12 @@
     var box = clear($('history-body'));
     if (!S.events) { box.appendChild(el('p', { class: 'muted', text: 'The list is not available right now.' })); return; }
     if (!S.events.length) { box.appendChild(el('p', { class: 'muted', text: 'No earthquake in the list yet.' })); return; }
-    var nLive = S.events.filter(function (e) { return e.kind === 'live'; }).length;
+    var nLive = S.events.filter(function (e) { return e.kind === 'live'; }).length, nTwice = S.events.filter(function (e) { return !!newEntry(e, S.all); }).length, nGone = S.events.filter(isWithdrawn).length;      // v23: an earthquake under two numbers counts once
     var nDemo = S.events.filter(function (e) { return e.kind === 'historical_demonstration'; }).length;
     var gen = parseTime(S.index && S.index.generated_utc);
     box.appendChild(el('p', { class: 'muted small' }, [
-      S.events.length + (S.events.length === 1 ? ' earthquake' : ' earthquakes') + ' (' + nLive + ' found by the live system, ' + nDemo +
-      (nDemo === 1 ? ' historical demonstration' : ' historical demonstrations') + ').',
+      (S.events.length - nTwice) + (S.events.length - nTwice === 1 ? ' earthquake' : ' earthquakes') + ' (' + (nLive - nTwice) + ' found by the live system, ' + nDemo +
+      (nDemo === 1 ? ' historical demonstration' : ' historical demonstrations') + ').' + (nGone ? ' ' + nGone + (nGone === 1 ? ' was' : ' were') + ' withdrawn by USGS.' : ''),
       gen !== null ? [' List published ', timeEl(gen), '.'] : null
     ].reduce(function (acc, x) { return acc.concat(x); }, [])));
     var shown = S.showAll ? S.events : S.events.slice(0, CFG.historyPage);
@@ -535,23 +595,29 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
-  function route(userNav) {
+  /* now (v23), only from loadIndex: null, or the new entry of the earthquake shown before, when USGS renamed it. The page then goes on also
+     when the address names a part of the page, such as #rain */
+  function route(userNav, now) {
     if (!S.events) return;
     var h = readHash();
-    if (h === null && location.hash.length > 1 && S.view.eventId) return;   // an in-page anchor such as #about
-    var ev = null, rev = null;
-    clearNotice('badhash');
+    if (now === undefined && h === null && location.hash.length > 1 && S.view.eventId) return;   // an in-page anchor such as #about
+    var ev = null, rev = null, asked;
+    clearNotice('badhash'); clearNotice('renamed');
     if (h && h.e) {
       ev = idOK(h.e) ? findEvent(h.e) : null;
-      if (!ev) setNotice('badhash', 'warn', 'The earthquake asked for in the address is not in the published list; the latest earthquake is shown instead.');
+      var old = ev || !idOK(h.e) ? null : S.all.filter(function (e) { return e.event_id === h.e; })[0];
+      if (old) {
+        ev = successor(old, S.all); sayRenamed(old.event_id, ev);
+      } else if (!ev) setNotice('badhash', 'warn', 'The earthquake asked for in the address is not in the published list; the latest earthquake is shown instead.');
       else rev = idOK(h.r) ? h.r : null;
     }
-    if (!ev) ev = S.events[0] || null;
-    // 8 Dec 2026 (main session): a demonstration is not headed "Latest earthquake" (independent check, minor point)
-    var demoEv = ev && ev.kind === 'historical_demonstration';
-    $('event-h').textContent = (h && h.e && ev && ev.event_id === h.e && ev !== S.events[0])
-      ? (demoEv ? 'Selected example (historical demonstration)' : 'Selected earthquake')
-      : (demoEv ? 'Latest example (historical demonstration)' : 'Latest earthquake');
+    asked = ev || (S.view.asked && now) || null;      // v23: the earthquake that the reader chose
+    if (!ev) {
+      ev = asked || firstEvent();
+      if (now && ev === now) sayRenamed(S.view.eventId, now);
+    }
+    S.view.asked = !!asked;
+    headFor(ev);
     if (!ev) { renderNoEvents(); return; }
     renderEvent(ev, rev);
     if (userNav && !S.noFocus) focusEvent();
@@ -582,10 +648,12 @@
     var m = man || {};
     var origin = m.origin_time_utc || ev.origin_time_utc;
     factRow(dl, 'Origin time', origin ? timeEl(origin, true) : 'unknown');
-    var mag = num(m.magnitude) ? m.magnitude : ev.magnitude;
-    factRow(dl, 'Magnitude', num(mag) ? mag.toFixed(1) + (m.magnitude_type ? ' (' + str(m.magnitude_type, 12) + ')' : '') : 'not stated');
+    // 29 Dec 2026 (v23): the current USGS magnitude first; the one the shown maps were made with is named when it is another
+    var mag = num(m.magnitude) ? m.magnitude : ev.magnitude, made = num(mag) ? mag.toFixed(1) + (m.magnitude_type ? ' (' + str(m.magnitude_type, 12) + ')' : '') : 'not stated';
+    factRow(dl, 'Magnitude', num(mag) && num(ev.magnitude) && ev.magnitude.toFixed(1) !== mag.toFixed(1) ? ev.magnitude.toFixed(1) + ' at USGS now; these maps were made with ' + made : made);
     if (num(m.depth_km)) factRow(dl, 'Depth', fmtNum(m.depth_km) + ' km');
-    factRow(dl, 'Epicentre', fmtLatLon(num(m.lat) ? m.lat : ev.lat, num(m.lon) ? m.lon : ev.lon));
+    var at = fmtLatLon(num(m.lat) ? m.lat : ev.lat, num(m.lon) ? m.lon : ev.lon);
+    factRow(dl, 'Epicentre', movedKm(m, ev) > 5 ? fmtLatLon(ev.lat, ev.lon) + ' at USGS now; these maps were made with ' + at : at);
     if (isObj(m.shakemap)) {
       var sm = m.shakemap, bits = [];
       bits.push('version ' + str(sm.version !== undefined ? sm.version : '?', 12));
@@ -617,7 +685,7 @@
     var list = S.events || [];
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
-      if (e.event_id !== except && (idOK(e.latest_ready_revision) || e.status === 'ready')) return e;
+      if (e.event_id !== except && !isWithdrawn(e) && (idOK(e.latest_ready_revision) || e.status === 'ready')) return e;
     }
     return null;
   }
@@ -632,6 +700,8 @@
         ? notice('', 'A newer ShakeMap revision of this earthquake is being processed.' + below)
         : notice('', 'Maps are being made for this earthquake. They appear here once the automatic system has published them; this page re-reads the list every ' +
           Math.round(CFG.refreshMs / 60000) + ' minutes.'));
+    } else if (st === 'no_map' && !haveReady && why && why.indexOf('No map: USGS ') === 0) {
+      box.appendChild(notice('', [why + ' ', el('strong', { text: 'This does not mean that the slopes there are safe.' })]));
     } else if (st === 'no_map') {
       box.appendChild(haveReady
         ? notice('warn', 'The newest ShakeMap revision gave no map' + (why ? ' (' + why + ')' : '') + '.' + below)
@@ -674,7 +744,8 @@
     });
     var pub = current && current._p ? 'This revision was published ' + fmtUTC(current._p) + '. ' : '';
     return el('div', { class: 'rev' }, [el('label', { for: 'rev-select', text: 'ShakeMap revision' }), sel,
-      el('span', { class: 'muted small', id: 'rev-note', text: pub + revs.length + ' revisions' + (revs.some(function (r) { return r.status === 'ready'; }) ? '; earlier ones with maps stay available.' : ', none with maps.') })]);
+      el('span', { class: 'muted small', id: 'rev-note', text: pub + revs.length + ' revisions' + (revs.some(function (r) { return r.status === 'ready'; }) ? '; earlier ones with maps stay available.' : ', none with maps.') +
+        (revs.some(function (r) { return r._src; }) ? ' The letters in brackets name the network that made the ShakeMap.' : '') })]);
   }
   /* 9 Dec 2026 (phone fix L3): after another revision was chosen, scroll so that the menu is where it was and give it focus back */
   function restorePlace() {
@@ -723,9 +794,13 @@
       for (i = 0; i < revs.length; i++) if (revs[i].revision_key === ev.latest_ready_revision) chosen = revs[i];
     }
     if (!chosen) chosen = revs.filter(function (r) { return r.status === 'ready'; })[0] || null;
+    var gone = isWithdrawn(ev), hasMaps = !!(chosen && chosen.status === 'ready'), shown = !gone || !!(reqRev && chosen && chosen.revision_key === reqRev);
     fillFacts(facts, ev, null, chosen || revs[0]);
-    eventStatusNotices(statusBox, ev, chosen, revs);
+    var note = changeNotice(ev, hasMaps, shown);
+    if (note) statusBox.appendChild(note);
+    if (!gone) eventStatusNotices(statusBox, ev, chosen, revs);
     updateAbout(ev, null);
+    if (!shown) { restorePlace(); return; }      // v23: the maps of a withdrawn earthquake open only by their own link
 
     if (!chosen) {
       if (ev.status === 'ready') content.appendChild(notice('warn', 'No published revision of this earthquake was found in the list.'));
@@ -794,7 +869,7 @@
         back ? ' ' : null, back ? el('a', { href: hashFor(ev.event_id), text: 'Show the last ready revision (' + revLabel(latestReady) + ')' }) : null]));
     } else if (!notes.length && latestReady && latestReady.revision_key !== rev.revision_key) {
       content.appendChild(notice('', ['You are looking at an earlier ShakeMap revision (' + revLabel(rev) + '). ',
-        el('a', { href: hashFor(ev.event_id), text: 'Show the newest ready revision (' + revLabel(latestReady) + ')' }), '.']));
+        el('a', { href: hashFor(ev.event_id, isWithdrawn(ev) ? latestReady.revision_key : null), text: 'Show the newest ready revision (' + revLabel(latestReady) + ')' }), '.']));
     }
     if (revs.length > 1) content.appendChild(revisionPicker(ev, revs, rev));
     if (man.status && man.status !== 'ready') content.appendChild(notice('warn', 'This revision is marked "' + str(man.status, 30) + '" in its manifest; some files may be missing.'));
@@ -1332,16 +1407,27 @@
       S.busy = false;
       if (!isObj(idx) || !Array.isArray(idx.events)) { var e = new Error('unexpected content'); e.kind = 'parse'; throw e; }
       S.index = idx; S.loadedAt = Date.now(); clearNotice('refresh');
-      S.events = normEvents(idx);
+      S.all = normEvents(idx);
+      S.events = S.all.filter(function (e) { return !successor(e, S.all); });      // v23: a renamed earthquake is listed once
       globalNotices();
       renderHistory();
       loadLevels();
       if (!isRefresh || !S.view.eventId) { route(false); return; }
       var cur = findEvent(S.view.eventId), h = readHash();
-      if (!cur) { route(false); return; }
+      if (!cur) {
+        var was = S.all.filter(function (e) { return e.event_id === S.view.eventId; })[0];
+        route(false, was ? successor(was, S.all) : null); return;
+      }
       if (cur._sig !== S.view.sig) renderEvent(cur, S.view.rev);
-      var newest = S.events[0];
-      if (!h && newest && newest.event_id !== S.view.eventId) {
+      headFor(cur);      // a withdrawn earthquake is not the latest one any more
+      var newest = firstEvent(), gone = S.view.gone && findEvent(S.view.gone);
+      if (gone && !isWithdrawn(gone)) { S.view.gone = null; clearNotice('gone'); }      // USGS has it again
+      if (!S.view.asked && isWithdrawn(cur) && newest !== cur) {      // v23 (A3, A6): a withdrawn earthquake that the reader did not choose does not stay the first one on the page
+        clearNotice('newer'); route(false, null); S.view.gone = cur.event_id;
+        setNotice('gone', '', ['USGS has withdrawn the earthquake that was shown here: ', el('a', { href: hashFor(cur.event_id), text: str(cur.title || cur.event_id, 160) }), '.']);
+        return;
+      }
+      if (!h && !S.view.asked && newest && newest !== cur && newest !== newEntry(cur, S.all) && newest._t > (cur._t || 0)) {
         setNotice('newer', '', ['A newer earthquake has been added: ', el('a', { href: hashFor(newest.event_id), text: str(newest.title || newest.event_id, 160) }), '.']);
       } else clearNotice('newer');
     }).catch(function (e) {
@@ -1374,7 +1460,7 @@
       target.scrollIntoView({ block: 'start' });
     });
     window.addEventListener('hashchange', function () {
-      if (/(^|&)e=/.test(location.hash.replace(/^#/, ''))) clearNotice('newer');
+      if (/(^|&)e=/.test(location.hash.replace(/^#/, ''))) { clearNotice('newer'); clearNotice('gone'); }
       route(true);
     });
     window.addEventListener('popstate', function () { if (Z) closeZoom(true); });   // the phone's Back button closes the map viewer
@@ -1390,7 +1476,7 @@
   /* deploy/site_unit_test.js loads this file in Node to test the helpers below; in a browser `module` does not exist and nothing
      is exported */
   if (typeof module === 'object' && module && module.exports) {
-    module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel, menuIndex: menuIndex,
+    module.exports = { statusModel: statusModel, changeTableNote: changeTableNote, revOptionText: revOptionText, revLabel: revLabel, menuIndex: menuIndex, revisionsOf: revisionsOf, successor: successor, twoMags: twoMags, movedKm: movedKm,
                        mapAlt: mapAlt, levelOf: levelOf, oldBulletin: oldBulletin, zoomScroll: zoomScroll, ago: ago };
   }
   if (typeof document === 'undefined') return;
