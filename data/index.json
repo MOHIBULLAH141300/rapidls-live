@@ -1,7 +1,33 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-31T02:34:28Z",
+ "generated_utc": "2026-12-31T02:44:46Z",
  "events": [
+  {
+   "event_id": "us7000u9hv",
+   "title": "M 6.1 - 145 km S of Boyolangu, Indonesia",
+   "place": "145 km S of Boyolangu, Indonesia",
+   "origin_time_utc": "2026-12-31T02:17:00Z",
+   "magnitude": 6.1,
+   "lon": 111.8742,
+   "lat": -9.4371,
+   "kind": "live",
+   "status": "no_map",
+   "latest_ready_revision": null,
+   "current_revision": "sm_us_v1__m002__b7",
+   "usgs_event_page": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u9hv",
+   "revisions": [
+    {
+     "revision_key": "sm_us_v1__m002__b7",
+     "shakemap_version": "1",
+     "status": "no_map",
+     "published_utc": null,
+     "manifest": null,
+     "attempts": 1,
+     "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+    }
+   ],
+   "status_reason": "No map: shaking is below intensity V everywhere on the ShakeMap."
+  },
   {
    "event_id": "us7000u9d2",
    "title": "M 6.0 - 50 km WNW of San Antonio de los Cobres, Argentina",
