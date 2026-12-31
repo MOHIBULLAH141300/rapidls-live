@@ -1,15 +1,15 @@
 {
  "schema": "rapidls-live-index/1",
- "generated_utc": "2026-12-31T02:54:40Z",
+ "generated_utc": "2026-12-31T03:04:43Z",
  "events": [
   {
    "event_id": "us7000u9hv",
-   "title": "M 6.1 - 145 km S of Boyolangu, Indonesia",
-   "place": "145 km S of Boyolangu, Indonesia",
+   "title": "M 6.0 - 144 km S of Boyolangu, Indonesia",
+   "place": "144 km S of Boyolangu, Indonesia",
    "origin_time_utc": "2026-12-31T02:17:00Z",
-   "magnitude": 6.1,
-   "lon": 111.8742,
-   "lat": -9.4371,
+   "magnitude": 6,
+   "lon": 111.8264,
+   "lat": -9.4194,
    "kind": "live",
    "status": "no_map",
    "latest_ready_revision": null,
