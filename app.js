@@ -1138,6 +1138,13 @@
     return el('p', { class: 'map-credit' }, ['Terrain © Copernicus WorldDEM-90 (DLR, Airbus DS). Land cover © ESA WorldCover 2021. Roads © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener noreferrer', text: 'OpenStreetMap contributors' }),
       '. Places: GeoNames. Map licence: CC BY-SA 4.0. ', el('a', { href: '#credits', class: 'to-credits', text: 'Full credits' })]);
   }
+  /* v30: {strong, why, text} when the map ends on a side although the land beyond may have shaken as strongly; v.cut {west: 'shaking' | 'other'} is written by publish/web_draw_map.py */
+  function cutWords(v) {
+    var c = v && isObj(v.cut) ? v.cut : {}, L = ['north', 'east', 'south', 'west'].filter(function (k) { return c[k] === 'shaking' || c[k] === 'other'; });
+    if (!L.length) return null;
+    return { strong: 'This map is cut off ' + (L.length === 4 ? 'on all sides' : 'in the ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' : '') + L[L.length - 1]) + '.',
+      why: L.every(function (k) { return c[k] === 'shaking'; }) ? ' The USGS shaking map ends there.' : '', text: ' The land beyond may have shaken as strongly. It is not on this map. This does not mean that it is safe.' };
+  }
   /* {map, words}: the map with its tabs, and what explains it */
   function mapViewer(man, base, ev, rev, text, chose) {       // chose: called when another map is chosen
     var W = {}; ['web_overlay', 'web_after', 'web_baseline', 'web_change'].forEach(function (k) { W[k] = pic(man, k); });
@@ -1224,10 +1231,11 @@
       var note = (t.key === 'change' ? (flat ? 'This earthquake raised the result little: less than 1.5 times. ' : 'Purple: this earthquake raised the result. ') : unusable ? 'The colours do not give the chance of a landslide. ' : 'The colours put places in order. They do not give the chance of a landslide. ') + 'Pale and grey do not mean safe. This is a computer estimate, not landslides that have happened.';
       if (!M) { var a0 = artifact(man, base, t.art); if (a0) window.open(a0.url, '_blank', 'noopener'); return; }
       if (!web) { M.openZoom({ title: title, state: state, bad: isWithdrawn(ev) || lvl === 'not reliable', note: note, legend: lg, make: function () { return M.plain(artifact(man, base, t.art).url, alt(t)); } }, big); return; }
-      overlay.then(function (v) { if (born === S.token) M.openZoom({ title: title, state: state, bad: isWithdrawn(ev) || lvl === 'not reliable', note: note, legend: lg, make: function () { return make(t, v); } }, big); }, function () { /* no large view */ });
+      overlay.then(function (v) { var c = unusable ? null : cutWords(v); if (born === S.token) M.openZoom({ title: title, state: [state, c ? c.strong + c.why : null].filter(Boolean).join(' ') || null, bad: isWithdrawn(ev) || lvl === 'not reliable', note: note, legend: lg, make: function () { return make(t, v); } }, big); }, function () { /* no large view */ });
     }
     big.addEventListener('click', zoom);
     [tablist, hint, panel, el('div', { class: 'map-under' }, [big, mapCredit()])].forEach(function (n) { sec.appendChild(n); });
+    if (web && !unusable) overlay.then(function (v) { var c = cutWords(v); if (c) sec.insertBefore(el('div', { class: 'notice notice-warn cut-off', role: 'note' }, el('p', null, [el('strong', { text: c.strong }), c.why + c.text])), panel); }, function () { /* nothing is known about the edge */ });
     build();
     return { map: sec, words: words, web: function () { return web; }, villages: function (list, names) { if (!web) return; marks = list; refs = names; if (live) live.setMarks(list, names); var s = words.querySelector('.signs'); if (s && list.length) villageSign(s); } };
   }
@@ -1438,7 +1446,7 @@
   }
   /* the tests load this file in Node; in a browser `module` does not exist and nothing is exported */
   if (typeof module === 'object' && module && module.exports) {
-    module.exports = { statusModel: statusModel, statusWords: statusWords, changeTableNote: changeTableNote, revLabel: revLabel, verText: verText, verName: verName, triedVersions: triedVersions, menuIndex: menuIndex, revisionsOf: revisionsOf, successor: successor, twoMags: twoMags, movedKm: movedKm,
+    module.exports = { cutWords: cutWords, statusModel: statusModel, statusWords: statusWords, changeTableNote: changeTableNote, revLabel: revLabel, verText: verText, verName: verName, triedVersions: triedVersions, menuIndex: menuIndex, revisionsOf: revisionsOf, successor: successor, twoMags: twoMags, movedKm: movedKm,
                        levelOf: levelOf, oldBulletin: oldBulletin, ago: ago, classTable: classTable, topClass: topClass, villageTable: villageTable, answerWords: answerWords, redBefore: redBefore, villageFile: villageFile, whereWords: whereWords, since: since, noMapWords: noMapWords, stateWords: stateWords, placeWords: placeWords, dirWords: dirWords, tooWeak: tooWeak };
   }
   if (typeof document === 'undefined') return;

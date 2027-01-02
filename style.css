@@ -240,6 +240,7 @@ h1.ev-title { font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2.05rem); } h1.ev-title 
 .signs .sq { width: 10px; height: 10px; background: #fff; border: 1.5px solid #101816; box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); } .signs .num { min-width: 20px; height: 20px; border-radius: 10px; background: #14201e; color: #fff; font-size: .75rem; line-height: 20px; font-weight: 700; font-style: normal; text-align: center; box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); } .signs .line { width: 20px; height: 0; border-top: 3px solid #2f63bd; } .signs .line.road { border-top: 2px solid var(--ink-2); }
 .map-words > div:empty { display: none; }
 .map-cap strong { font-weight: 600; }
+.cut-off { margin: 0 0 10px; }
 .map-note { background: var(--note); color: var(--note-ink); border-radius: 6px; padding: 9px 13px; font-size: .9375rem; }
 .trust ul { margin: 10px 0 0; padding: 0; list-style: none; } .trust li { padding: 10px 0; border-top: 1px solid var(--rule); font-size: .9688rem; } .trust strong { font-weight: 600; }
 .ev-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 36px; } .ev-more > div:empty { display: none; }
