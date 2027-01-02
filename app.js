@@ -1061,6 +1061,15 @@
     return !m || +m[1] < 7;
   }
 
+  /* v31: what a re-made report changed, or '' when it is not one. Only when the report that it replaces is in the list and can be opened: b7 after b1 to b6, b8 after b7, for the same shaking map */
+  function correctedWords(rev, all) {
+    var of = function (r) { var m = /^(.+)__b(\d+)$/.exec(r && r.revision_key || ''); return m ? { base: m[1], n: +m[2] } : null; }, me = of(rev);
+    var has = function (test) { return (all || []).some(function (r) { var o = of(r); return o && r.status === 'ready' && o.base === me.base && test(o.n); }); };
+    if (me && me.n === 7 && has(function (n) { return n < 7; })) return ' This is a corrected report. It replaces an earlier one for the same shaking map. Only words were changed: the total landslide area was taken out, and a later test and a comparison with slope alone were added. Maps and lists are the same.';
+    if (me && me.n === 8 && has(function (n) { return n === 7; })) return ' This is a corrected report. It replaces an earlier one for the same shaking map. Only words were added: a sentence on liability that the licence of the height data requires and, when a map is cut off, a note that says so. Maps and lists are the same.';
+    return '';
+  }
+
   /* how far to trust the map: the numbers of today's page and reports, only for the model they were measured with (D4) */
   function trust(man, bad) {           // bad: not reliable or withdrawn; then no word invites to use the colours (review A1, B2)
     var li = function (a, b, cls) { return el('li', cls ? { class: cls } : null, [el('strong', { text: a + ' ' }), b]); }, m2 = isObj(man.model) && man.model.model_id === 'm002';
@@ -1328,9 +1337,7 @@
       ul.appendChild(li);
     });
     sec.appendChild(ul);
-    sec.appendChild(el('p', { class: 'fine', text: 'No person checks a report before it appears. Its numbers put places in order; they do not give the chance of a landslide. A report does not replace a check on the ground or by satellite.' +
-      (/__b7$/.test(rev.revision_key) && ((ev && ev.revisions) || []).some(function (r) { return r && r.revision_key !== rev.revision_key && oldBulletin(r) && String(r.revision_key).replace(/__b\d+$/, '') === rev.revision_key.replace(/__b\d+$/, ''); })
-        ? ' This is a corrected report. It replaces an earlier one for the same shaking map. Only words were changed: the total landslide area was taken out, and a later test and a comparison with slope alone were added. Maps and lists are the same.' : '') }));
+    sec.appendChild(el('p', { class: 'fine', text: 'No person checks a report before it appears. Its numbers put places in order; they do not give the chance of a landslide. A report does not replace a check on the ground or by satellite.' + correctedWords(rev, ev && ev.revisions) }));
     return sec;
   }
 
@@ -1447,7 +1454,7 @@
   /* the tests load this file in Node; in a browser `module` does not exist and nothing is exported */
   if (typeof module === 'object' && module && module.exports) {
     module.exports = { cutWords: cutWords, statusModel: statusModel, statusWords: statusWords, changeTableNote: changeTableNote, revLabel: revLabel, verText: verText, verName: verName, triedVersions: triedVersions, menuIndex: menuIndex, revisionsOf: revisionsOf, successor: successor, twoMags: twoMags, movedKm: movedKm,
-                       levelOf: levelOf, oldBulletin: oldBulletin, ago: ago, classTable: classTable, topClass: topClass, villageTable: villageTable, answerWords: answerWords, redBefore: redBefore, villageFile: villageFile, whereWords: whereWords, since: since, noMapWords: noMapWords, stateWords: stateWords, placeWords: placeWords, dirWords: dirWords, tooWeak: tooWeak };
+                       levelOf: levelOf, oldBulletin: oldBulletin, correctedWords: correctedWords, ago: ago, classTable: classTable, topClass: topClass, villageTable: villageTable, answerWords: answerWords, redBefore: redBefore, villageFile: villageFile, whereWords: whereWords, since: since, noMapWords: noMapWords, stateWords: stateWords, placeWords: placeWords, dirWords: dirWords, tooWeak: tooWeak };
   }
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
